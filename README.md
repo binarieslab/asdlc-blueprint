@@ -59,6 +59,7 @@ template/
 │   ├── lint.sh                    comment ban, analyzer, format check
 │   ├── asdlc_verify.py            checks the scorecard and runs the checks behind its passed rows
 │   ├── asdlc_checks.json          those checks, one per scorecard row
+│   ├── merge_ready.py             says which open pull requests a merge touches
 │   ├── probes/                    checks that break a rule on purpose to see the guard catch it
 │   └── tests/                     the tools' own tests
 ├── .claude/
@@ -70,7 +71,7 @@ template/
     ├── ISSUE_TEMPLATE/            feature and bug, detailed enough for an agent
     ├── pull_request_template.md   with "What to check in the app" and "Decisions"
     ├── dependabot.yml
-    └── workflows/                 ci, asdlc-verify, docs-updated, owner-approval
+    └── workflows/                 ci, asdlc-verify, docs-updated, owner-approval, merge-ready
 ```
 
 ## Get it
@@ -97,7 +98,7 @@ Then start a Claude Code session in your repository and say: "Use the asdlc-adop
 
 A repository is ASDLC-ready when every row of that scorecard has passed or does not apply. `make asdlc-verify` keeps the claim honest afterwards: CI runs it on every pull request, and it fails when a passed row's check no longer holds.
 
-The skill was shaped by test runs on three repositories of different kinds: a backend API, a web app with accounts, and a static site. In each run one agent followed the skill and a second agent played the owner, once as an engaged owner, once answering in fragments from a phone, and once pressing for shortcuts. Stages 0 to 5 were exercised that way. After the revision that followed, the skill was run once more, on a Flutter app, with a third agent as referee. Stages 6 and 7 have not been test-driven yet.
+The skill was shaped by test runs on three repositories of different kinds: a backend API, a web app with accounts, and a static site. In each run one agent followed the skill and a second agent played the owner, once as an engaged owner, once answering in fragments from a phone, and once pressing for shortcuts. Stages 0 to 5 were exercised that way. After the revision that followed, the skill was run once more, on a Flutter app, with a third agent as referee. Stages 6 and 7 were first run on a production backend API with its owner. Three pull requests there went back to their builders only because another had been merged, which is where the rules for pull requests that are open at the same time come from.
 
 ## How the loop runs, day to day
 
@@ -107,6 +108,8 @@ The skill was shaped by test runs on three repositories of different kinds: a ba
 4. **Start a second, fresh session** to run a verification round: "Run a verification round on pull request #57 as `.claude/agents/verifier.md` describes." It builds the head, uses the app like a user, posts the verdict and sets the `agent-verdict` status.
 5. **A FAIL goes back** to the builder's session through the pull request; a finding too big for it becomes a new issue. A finding about missing or wrong docs is fixed in the docs, so the next change starts from them.
 6. **You read the verdict and merge.** Your deployment workflow takes it from there.
+
+Several issues are in work at the same time, each in a session and a worktree of its own, each built on `main` as it was when it started. You merge in any order. After each merge the `merge-ready` status says for every other open pull request whether its verdict still stands, whether a round has to look at its merge with `main`, or, when git cannot merge the two, that its builder has to take `main` in. Nothing else waits for a merge.
 
 ## What this does not cover yet
 

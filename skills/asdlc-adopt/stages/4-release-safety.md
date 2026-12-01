@@ -23,6 +23,7 @@ Round one:
 In the same round, as Confirm lines:
 - 4.4 **Data changes.** Additive first; remove only after no shipped version needs the old shape.
 - 4.5 **Submission.** Submission to the stores is done by the owner; phased release is the default. `not applicable` where nothing goes through a store.
+- 4.9 **After a merge.** The default branch is tested after every merge and before anything is released from it, and a failure reaches the owner without the owner looking for it. Pull requests are checked on their merge with the default branch as it was at the time (3.8), so this run is the first on the exact combination. Where nothing runs after a merge, it is built here: the stage 1 command on every push to the default branch.
 
 Round two, with the draft pull request:
 - 4.6 **Rollback.** How is the previous version restored, and has that been tried? You write the steps; the owner performs them. Ask for the date.

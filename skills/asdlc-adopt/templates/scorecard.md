@@ -24,6 +24,7 @@ ASDLC-ready since:
 | 0 | Profile, protected paths and the owner's constraints confirmed | | |
 | 1 | One command runs lint, the tests, and the build where the stack has one | | |
 | 1 | The same command gates every merge in CI | | |
+| 1 | Two runs of the command on one machine both pass | | |
 | 2 | Module boundaries are enforced by a check | | |
 | 2 | Narrowed and forbidden APIs fail the check | | |
 | 2 | The comment rule fails the check | | |
@@ -35,9 +36,11 @@ ASDLC-ready since:
 | 3 | A missing translation fails verification | | |
 | 3 | The agreed journeys exist, the money flow first | | |
 | 3 | A verification round posts a verdict with the evidence of each step | | |
+| 3 | A merge asks only the pull requests it touches for a new round | | |
 | 4 | A change that breaks a shipped version fails a test | | |
 | 4 | A feature that has reached users can be switched off in the agreed way | | |
 | 4 | Rollback has been performed once | | |
+| 4 | The default branch is tested after every merge, and a failure reaches the owner | | |
 | 4 | No agent session can read signing keys, store credentials or deploy tokens | | |
 | 5 | An agent cannot merge or push to the default branch | | |
 | 5 | A change to a protected path waits for the owner | | |

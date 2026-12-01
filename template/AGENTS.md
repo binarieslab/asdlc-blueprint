@@ -106,6 +106,7 @@ make check     # both, in that order
 
 ## Commands
 
+- `make merge-ready PR=<n>`: whether an open pull request can still be merged as it was checked, now that `main` has moved. Build on `main` as it is when you start, and never wait for another pull request's merge
 - `make lint`: the feature map check, then `tool/lint.sh`
 - `make test`: the feature map check, then the tests and the tool tests
 - `make check`: `make lint`, then `make test`

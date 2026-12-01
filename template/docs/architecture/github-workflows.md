@@ -11,6 +11,7 @@ The workflows in `.github/workflows/`, the rules every one of them follows, the 
 | `asdlc-verify.yml` | a pull request targets `main` or `release/**`, or the owner starts it by hand | `asdlc-verify` | 15 |
 | `docs.yml` | a pull request is opened, updated, reopened, labelled or unlabelled | `docs-updated` | 5 |
 | `lint-rules.yml` | the same, and when its description is edited (`pull_request_target`) | `owner-approval` | 5 |
+| `merge-ready.yml` | a push to `main`, a pull request that targets `main`, or the owner starts it by hand | `merge-ready` | 10 |
 | {{deploy.yml}} | {{a push to `main`, or a version tag}} | {{deploy}} | {{...}} |
 
 `lint` runs `tool/lint.sh` and `build_and_test` runs `make test`. `asdlc-verify` runs `make asdlc-verify`, [the scorecard check](code-style-and-lint.md#the-scorecard-check); it sets up no toolchain, so add the step below to it once a check in `tool/asdlc_checks.json` needs the stack's tools. `docs-updated` and `owner-approval` are described in [code style and lint](code-style-and-lint.md).
@@ -56,9 +57,31 @@ gh label create needs:human --description "Waiting for an answer from the owner"
 
 ## Statuses and required checks
 
-The verification round sets a commit status named `agent-verdict` on the pull request's head (see `.claude/agents/verifier.md`): `pending` while it runs, `success` only when every step passed in the app and every gate is green, `failure` otherwise. It points at the verdict comment.
+The verification round sets a commit status named `agent-verdict` on the pull request's head (see `.claude/agents/verifier.md`): `pending` while it runs, `success` only when every step passed in the app and every gate is green, `failure` otherwise. It points at the verdict comment, and a `success` names the commit of `main` the round saw. The `merge-ready` workflow sets a status of its own name ([when `main` moves](#when-main-moves-under-an-open-pull-request)).
 
 Required status checks are set by the owner in the repository settings (a ruleset or branch protection on `main` and `release/*`): `lint`, `build_and_test`, `asdlc-verify`, `docs-updated`, `owner-approval` and, once verification rounds run on every pull request, `agent-verdict`. Until then the checks run but block nothing.
+
+## When `main` moves under an open pull request
+
+Several pull requests are open at once, each built on `main` as it was when its builder started, and the owner merges them in any order. Every merge leaves the others behind `main`. `make merge-ready PR=<number>` (`tool/merge_ready.py`) says in one line what that means for one of them, and the `merge-ready` workflow sets the same line as a commit status on every open pull request after each merge, from `main`'s copy of the script:
+
+| Answer | Status | What follows |
+|---|---|---|
+| `Level with main` | green | nothing |
+| `Behind main by N, nothing in common: no update needed` | green | nothing: a verdict the head has stands |
+| `Behind main by N, checked on its merge with main at <commit>, nothing in common since` | green | nothing: a round checked that merge, and `main` has not touched the same area since |
+| `Needs a round on its merge with main: …` | red | a verification round on the head as it is, merged with `main` on the machine: no push and no CI run |
+| `Needs main merged in: conflict in …` | red | the builder merges `main` in and pushes; the new head gets a round |
+
+What counts is set in the `Makefile`, in the arguments of `tool/merge_ready.py`:
+
+- `--code <suffix>`: a changed file with this suffix makes its folder an **area**, so two changes in one package or module meet. Without it every file that is not Markdown does.
+- `--shared <path>`: a file, or a folder ending in `/`, that is one area as a whole because its content is computed from many others: a lockfile, a snapshot, a hard-coded count.
+- `--rules <path>`: the gate, the lint configuration, the workflows. Once one of them changed on `main`, no open pull request was checked against it, so each needs a round.
+
+A passed round writes the commit of `main` it saw into the `agent-verdict` status ("…; main at <commit>"). `make merge-ready` reads it and compares the pull request only with what `main` changed after that commit, so a merge elsewhere leaves the verdict standing.
+
+This gives up one thing: a pull request is checked on its merge with `main` as it was at its round, not as it is at the merge. The first run on the exact combination is the one after the merge, so `main` is tested after every merge, before anything is released from it, and a failure reaches the owner. `merge-ready` is a status to read, not a required check, unless the owner makes it one.
 
 ## Deploying
 

@@ -5,6 +5,30 @@
       "run": "sh tool/probes/comment_ban.sh",
       "expect": "fail",
       "contains": "comment not allowed"
+    },
+    {
+      "row": "A merge asks only the pull requests it touches for a new round",
+      "run": "sh tool/probes/side_by_side.sh apart",
+      "expect": "pass",
+      "contains": "nothing in common: no update needed"
+    },
+    {
+      "row": "A merge asks only the pull requests it touches for a new round",
+      "run": "sh tool/probes/side_by_side.sh together",
+      "expect": "fail",
+      "contains": "Needs a round on its merge with main: both changed src/orders/"
+    },
+    {
+      "row": "A merge asks only the pull requests it touches for a new round",
+      "run": "sh tool/probes/side_by_side.sh checked",
+      "expect": "pass",
+      "contains": "nothing in common since"
+    },
+    {
+      "row": "A merge asks only the pull requests it touches for a new round",
+      "run": "sh tool/probes/side_by_side.sh conflict",
+      "expect": "fail",
+      "contains": "Needs main merged in: conflict in src/orders/hide.go"
     }
   ]
 }

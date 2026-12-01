@@ -1,0 +1,48 @@
+name: merge-ready
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: merge-ready
+  cancel-in-progress: true
+
+jobs:
+  merge-ready:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Say on every open pull request whether it can still be merged as it was checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          grep -q '^merge-ready:' Makefile || { echo "main has no make merge-ready yet"; exit 0; }
+          gh pr list --base main --state open --limit 100 --json number,headRefOid --jq '.[] | "\(.number) \(.headRefOid)"' > "$RUNNER_TEMP/open.txt"
+          while read -r number sha; do
+            if answer=$(make -s merge-ready PR="$number" 2> "$RUNNER_TEMP/error.txt"); then state=success; else state=failure; fi
+            description=$(printf '%s\n' "$answer" | tail -n 1 | cut -c1-140)
+            if [ -z "$description" ]; then
+              state=error
+              description="make merge-ready gave no answer: see the workflow run"
+              cat "$RUNNER_TEMP/error.txt"
+            fi
+            echo "#$number $sha: $state: $description"
+            gh api "repos/$GH_REPO/statuses/$sha" -f state="$state" -f context=merge-ready -f description="$description" > /dev/null
+          done < "$RUNNER_TEMP/open.txt"

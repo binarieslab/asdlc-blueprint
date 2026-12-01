@@ -8,7 +8,7 @@
 
 **Ask.**
 - 6.1 Here is a draft `AGENTS.md` of at most 120 lines, and the list of what left the old one and where it went. Which rules are missing, and which can go because a check now enforces them?
-- 6.2 Here is the proposed structure for the technical docs, the decision log and the feature map. How fine-grained should the feature map be?
+- 6.2 Here is the proposed structure for the technical docs, the decision log and the feature map. How fine-grained should the feature map be? A record that every change appends to, such as a numbered decision log or a changelog, gets one file per entry, so that two pull requests that are open at once never write the same lines or take the same number.
 - 6.3 **The profit rule.** Which line must every feature issue carry before it may be built: the expected effect on revenue or retention, or the cost of the defect? What is its kill criterion?
 - 6.4 Which sections does the feature issue template have? The blueprint's template carries the need, the user experience, the technical context, the acceptance criteria and the test scenarios. Say what this repository adds or drops, for example the design link and the feature flag.
 

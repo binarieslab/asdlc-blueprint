@@ -19,12 +19,13 @@ The order follows Lauren Tan's talk ["All Code Is Slop (Except Mine)"](https://a
 4. **Written rules.** Prose in `AGENTS.md` and skills. An agent may or may not follow it.
 5. **Human review.** The most expensive check, kept for what the others cannot decide.
 
-Four consequences shape every stage:
+Five consequences shape every stage:
 
 - **Every correction becomes a check.** When an agent gets something wrong, the fix is a lint rule, a type, a test or an API change. A new line of prose is the last resort.
 - **Agents copy what they find.** Workarounds and dead patterns in the repository are instructions to the next agent. They are removed or forbidden before agents work at volume.
 - **Review moves to evidence.** The owner looks at test results, screenshots and recordings, and reads code only where it matters.
 - **The inner loop comes first.** One change, done well, by hand. Running many agents on a loop that produces poor changes only produces more of them.
+- **Changes run side by side.** A loop in which every merge stops all other work is slow, however good each change is. A check says which open pull requests a merge touches. Only those are looked at again, by a verification round on the merge, and a builder gets a pull request back only when git cannot merge the two or a check fails on the merge. No boundary of stage 5 moves for this.
 
 Three further foundations matter for anyone who ships software to users: release safety (stage 4), a safety boundary around the agents (stage 5), and a rule for what is worth building (stage 6).
 

@@ -23,24 +23,31 @@ For the session that runs the round. That is never the session that built the pu
    gh api repos/{{GITHUB_OWNER}}/{{REPO}}/statuses/<sha> -f state=pending -f context=agent-verdict -f description="Agent check running: gates and the app check"
    ```
 
-3. **Gates.** They run beside the app check, on the exact head commit: CI's `lint`, `build_and_test`, `docs-updated` and `owner-approval`, and the branch isn't behind its base.
+3. **Gates.** They run beside the app check, on the exact head commit: CI's `lint`, `build_and_test`, `docs-updated` and `owner-approval`, and the head can still be merged as it is.
 
    ```bash
    gh api repos/{{GITHUB_OWNER}}/{{REPO}}/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'
-   gh api repos/{{GITHUB_OWNER}}/{{REPO}}/compare/<base>...<sha> --jq .behind_by
+   make merge-ready PR=<n>
    ```
 
    CI still running: start the app check, then look again before the verdict. A gate that is still running then, or failed, is written into the verdict as it is. `owner-approval` fails while a change to a protected file waits for the owner's `lint-rules-approved` label: that goes under "For you to decide", and no agent adds the label.
-4. **The app check,** one `verifier` agent. Give it the pull request's number, the head commit, the base, the issue, the round's number and an evidence folder of its own, outside every checkout. Nothing about how the work was built, and not the earlier verdicts.
+
+   `make merge-ready` answers for the head (`docs/architecture/github-workflows.md`, "When `main` moves under an open pull request"):
+   - **"Level with main".** Nothing more to do.
+   - **"Needs main merged in: conflict in …".** A finding: git cannot merge the two. The builder merges `main` in, and the new head gets its round.
+   - **Any other answer: the head is behind `main`, and git can merge the two.** No finding, and the builder is not sent back. Check the head merged with `main`: in a throwaway worktree outside every checkout, `git worktree add --detach <folder> <sha>`, then `git merge --no-edit origin/main` there, then `make check`. A step that fails there is a finding. The merge commit stays on this machine: it is never pushed, and the worktree is removed after the round. The app check in step 4 builds that commit.
+
+   Note the commit of `origin/main` the round saw (`git rev-parse origin/main`): the status in step 7 carries it.
+4. **The app check,** one `verifier` agent. Give it the pull request's number, the head commit, the base, the issue, the round's number and an evidence folder of its own, outside every checkout; for a head that is behind, also the merge commit to build and the folder it is in. Nothing about how the work was built, and not the earlier verdicts.
 5. **Look at the evidence** before posting. Every step has a screenshot, and every FAIL says what was done, what was expected and what the app showed. Open the screenshots of the FAILs. A FAIL that its screenshot doesn't show goes back to the agent, or becomes "couldn't check".
 6. **The verdict comment,** one, posted with `gh pr comment <n> --repo {{GITHUB_OWNER}}/{{REPO}} --body-file <file>` (Verdict, below). Keep its URL, which the command prints.
 7. **The status,** on the same head commit, pointing at the comment:
 
    ```bash
-   gh api repos/{{GITHUB_OWNER}}/{{REPO}}/statuses/<sha> -f state=success -f context=agent-verdict -f description="Every step passed in the app" -f target_url=<comment url>
+   gh api repos/{{GITHUB_OWNER}}/{{REPO}}/statuses/<sha> -f state=success -f context=agent-verdict -f description="Every step passed in the app; main at <the 40 characters of origin/main>" -f target_url=<comment url>
    ```
 
-   `success` only when every step passed and every gate is green on that head. A FAIL: `failure`, described as "N of M steps failed: see the verdict". A step that couldn't be checked, or a gate that failed or still runs: `failure`, described as "Couldn't check: <what, in a few words>". The description stays under 140 characters.
+   `success` only when every step passed and every gate is green on that head. Its description ends with "main at" and the full commit of `origin/main` the round saw, whether the head was level with it or checked on its merge with it: `make merge-ready` reads it there, and after a later merge asks for a new round only when that merge touches what this pull request touches. A FAIL: `failure`, described as "N of M steps failed: see the verdict". A step that couldn't be checked, or a gate that failed or still runs: `failure`, described as "Couldn't check: <what, in a few words>". The description stays under 140 characters.
 8. **Who goes next.** A FAIL goes back to the builder: send the builder's session the comment's link. The builder fixes it on the branch, with a test where the cause is logic, and the new head gets a fresh round. A finding too big for the pull request becomes a new issue, linked from the verdict. After the third round the findings go to the owner instead, under "For you to decide".
 
 Never, in a round or in the app check: merge, use `--admin`, dispatch a workflow or a deploy, push to the pull request's branch, change a label, or touch a Dependabot pull request. Nothing is sent to production; the app talks to development ({{DEV_ENVIRONMENT}}) only.
@@ -52,7 +59,7 @@ For the `verifier` agent. Start from what the change should do, not from what it
 1. **Your own list.** Read the issue: its acceptance criteria and test scenarios. Find the feature in `feature-map/` (what the product does, rule by rule) and the screens in `docs/screens/` (how to get to a screen and what it shows). Write the steps: what a user does and what they should see, at least one for each acceptance criterion, each with the role to sign in as.
 2. **The pull request's list.** Now read "What to check in the app" in the description and compare. Do both lists' steps. Note a criterion its list misses, and a step yours missed. A description without the list is said so in the verdict; your list stands.
 3. **A pull request with nothing to see in the app** (documents, tests, tooling) needs no app. Do the steps of both lists as written, such as following the changed text as a new session would. A step that can't be done as written is a FAIL. Then go on at step 6.
-4. **Open the app,** for every other pull request. The skill `.claude/skills/verify-app/` says how: build the app from the head in a worktree of its own, against development; confirm it is that build and talks only to development; sign in with the test account for the role.
+4. **Open the app,** for every other pull request. The skill `.claude/skills/verify-app/` says how: build the app from the head in a worktree of its own, or from the merge commit the round gave you, against development; confirm it is that build and talks only to development; sign in with the test account for the role.
    - **Until the test accounts are filled in** (see the skill), the check stops at the sign-in screen. Every step behind it is "couldn't check", with that reason.
    - The app doesn't start, or isn't the head's build, or would talk to anything but development: stop, and every step is "couldn't check", with what happened. Don't put anything in its place: not the tests, not the code.
 5. **Do every step** as a user would, and keep a screenshot of each in the evidence folder.
@@ -75,7 +82,8 @@ One comment, in plain English: short sentences, no attribution.
 <One paragraph: which build was opened and where, against development, signed in as whom, and what it comes to.>
 
 ### Gates
-- `lint`, `build_and_test`, `docs-updated`, `owner-approval` on `<sha7>`: <passed | which failed or still runs>. Behind `<base>` by N.
+- `lint`, `build_and_test`, `docs-updated`, `owner-approval` on `<sha7>`: <passed | which failed or still runs>.
+- `make merge-ready`: <level with `main` at `<sha7>` | behind `main` by N: checked on `<sha7>` merged with `main` at `<sha7>`, and `make check` passed there | needs `main` merged in: conflict in <the files>>.
 
 ### Steps
 | # | A user does | Should see | Role | Result | Screenshot |

@@ -30,6 +30,7 @@ The pattern skips GitHub's own `${{ ... }}` expressions in the workflows.
 | Placeholder | What it becomes | Example |
 |---|---|---|
 | `{{PROJECT_NAME}}` | the product's name | `Acme` |
+| `{{MERGE_AREAS}}` | in the `Makefile`: what makes two open pull requests meet (`docs/architecture/github-workflows.md`) | `--code .dart --shared pubspec.lock --rules Makefile --rules tool/ --rules analysis_options.yaml --rules .github/workflows/` |
 | `{{GITHUB_OWNER}}` and `{{REPO}}` | the repository on GitHub | `acme-inc` and `acme-ios` |
 | `{{OWNER_LOGIN}}` | the GitHub login of the person who approves lint rule changes | `octocat` |
 | `{{OWNER_NAME}}` | the decision-maker named in decision records | `Ada` |
@@ -67,7 +68,7 @@ These are the owner's steps; agents never do them.
 
 1. Create the labels (`docs/architecture/github-workflows.md` has the commands): `docs-not-needed`, `lint-rules-approved`, `needs:human`.
 2. Create a GitHub Project for the organization or the user, with a Status field (for example Todo, In progress, In review, Done), and add the repository's issues to it. Put its link in `AGENTS.md`.
-3. Make `lint`, `build_and_test`, `docs-updated` and `owner-approval` required status checks on `main` (a ruleset or branch protection). Add `agent-verdict` once verification rounds run on every pull request.
+3. Make `lint`, `build_and_test`, `docs-updated` and `owner-approval` required status checks on `main` (a ruleset or branch protection). Add `agent-verdict` once verification rounds run on every pull request. Leave `merge-ready` as a status to read: it says, after each merge, which open pull requests need another look.
 4. Install `jq` wherever agents run, so the hook can read the commands it checks.
 
 ## 6. Write the first documents
