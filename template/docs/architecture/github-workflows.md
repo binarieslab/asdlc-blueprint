@@ -11,7 +11,7 @@ The workflows in `.github/workflows/`, the rules every one of them follows, the 
 | `asdlc-verify.yml` | a pull request targets `main` or `release/**`, or the owner starts it by hand | `asdlc-verify` | 15 |
 | `docs.yml` | a pull request is opened, updated, reopened, labelled or unlabelled | `docs-updated` | 5 |
 | `lint-rules.yml` | the same, and when its description is edited (`pull_request_target`) | `owner-approval` | 5 |
-| `merge-ready.yml` | a push to `main`, a pull request that targets `main`, or the owner starts it by hand | `merge-ready` | 10 |
+| `merge-ready.yml` | a push to `main`, a pull request that targets `main`, or the owner starts it by hand | `evaluate`, which sets the status `merge-ready` | 10 |
 | {{deploy.yml}} | {{a push to `main`, or a version tag}} | {{deploy}} | {{...}} |
 
 `lint` runs `tool/lint.sh` and `build_and_test` runs `make test`. `asdlc-verify` runs `make asdlc-verify`, [the scorecard check](code-style-and-lint.md#the-scorecard-check); it sets up no toolchain, so add the step below to it once a check in `tool/asdlc_checks.json` needs the stack's tools. `docs-updated` and `owner-approval` are described in [code style and lint](code-style-and-lint.md).
