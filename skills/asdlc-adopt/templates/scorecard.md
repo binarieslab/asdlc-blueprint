@@ -37,6 +37,7 @@ ASDLC-ready since:
 | 3 | The agreed journeys exist, the money flow first | | |
 | 3 | A verification round posts a verdict with the evidence of each step | | |
 | 3 | A merge asks only the pull requests it touches for a new round | | |
+| 3 | A new head gets its verification round without the owner starting it | | |
 | 4 | A change that breaks a shipped version fails a test | | |
 | 4 | A feature that has reached users can be switched off in the agreed way | | |
 | 4 | Rollback has been performed once | | |
@@ -48,8 +49,9 @@ ASDLC-ready since:
 | 6 | `AGENTS.md` is at most 120 lines and duplicates no check | | |
 | 6 | Every journey has a feature-map entry | | |
 | 6 | The feature issue template asks for the expected effect | | |
-| 7 | Five changes merged, with minutes and tokens recorded | | |
-| 7 | Every correction became a check | | |
+| 6 | `AGENTS.md` says which decisions are the owner's | | |
+| 7 | Five changes merged, with the owner's acts and the tokens recorded | | |
+| 7 | Every correction is a check or an issue, and none is a hole in a stage 5 boundary | | |
 
 No row is left empty at the end: a row that does not apply is `not applicable` with the reason.
 

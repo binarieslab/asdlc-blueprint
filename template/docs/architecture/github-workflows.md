@@ -46,6 +46,8 @@ Pin each one to a commit like every other action.
 | `docs-not-needed` | the agent or a person, with the reason in the description | the pull request changes code but nothing that needs documenting |
 | `lint-rules-approved` | the owner only, never an agent | the owner approves a change to a protected file |
 | `needs:human` | anyone | the issue has a question only the owner can answer; work on it waits |
+| `ready` | the owner | the issue can be built: the loop starts a builder for it |
+| `asdlc` | anyone | a correction to the loop itself: a check, a rule or a tool that would have prevented a mistake |
 
 Create them once:
 
@@ -53,6 +55,8 @@ Create them once:
 gh label create docs-not-needed --description "Code change with nothing to document" --color c5def5
 gh label create lint-rules-approved --description "The owner approves a change to the lint rules" --color b60205
 gh label create needs:human --description "Waiting for an answer from the owner" --color fbca04
+gh label create ready --description "The owner says this issue can be built" --color 0e8a16
+gh label create asdlc --description "A correction to the loop itself" --color 5319e7
 ```
 
 ## Statuses and required checks

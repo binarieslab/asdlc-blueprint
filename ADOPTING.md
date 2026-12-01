@@ -66,7 +66,7 @@ In an existing code base this reports every comment there is. Move what each one
 
 These are the owner's steps; agents never do them.
 
-1. Create the labels (`docs/architecture/github-workflows.md` has the commands): `docs-not-needed`, `lint-rules-approved`, `needs:human`.
+1. Create the labels (`docs/architecture/github-workflows.md` has the commands): `docs-not-needed`, `lint-rules-approved`, `needs:human`, `ready`, `asdlc`.
 2. Create a GitHub Project for the organization or the user, with a Status field (for example Todo, In progress, In review, Done), and add the repository's issues to it. Put its link in `AGENTS.md`.
 3. Make `lint`, `build_and_test`, `docs-updated` and `owner-approval` required status checks on `main` (a ruleset or branch protection). Add `agent-verdict` once verification rounds run on every pull request. Leave `merge-ready` as a status to read: it says, after each merge, which open pull requests need another look.
 4. Install `jq` wherever agents run, so the hook can read the commands it checks.
