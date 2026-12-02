@@ -47,6 +47,7 @@ Pin each one to a commit like every other action.
 | `lint-rules-approved` | the owner only, never an agent | the owner approves a change to a protected file |
 | `needs:human` | anyone | the issue has a question only the owner can answer; work on it waits |
 | `ready` | the owner | the issue can be built: the loop starts a builder for it |
+| `verify` | the owner | on a pull request: start a verification round now, whatever the last one said. What starts the round takes the label off, so it can be set again |
 | `asdlc` | anyone | a correction to the loop itself: a check, a rule or a tool that would have prevented a mistake |
 
 Create them once:
@@ -56,6 +57,7 @@ gh label create docs-not-needed --description "Code change with nothing to docum
 gh label create lint-rules-approved --description "The owner approves a change to the lint rules" --color b60205
 gh label create needs:human --description "Waiting for an answer from the owner" --color fbca04
 gh label create ready --description "The owner says this issue can be built" --color 0e8a16
+gh label create verify --description "Start a verification round on this pull request" --color 1d76db
 gh label create asdlc --description "A correction to the loop itself" --color 5319e7
 ```
 
@@ -64,6 +66,20 @@ gh label create asdlc --description "A correction to the loop itself" --color 53
 The verification round sets a commit status named `agent-verdict` on the pull request's head (see `.claude/agents/verifier.md`): `pending` while it runs, `success` only when every step passed in the app and every gate is green, `failure` otherwise. It points at the verdict comment, and a `success` names the commit of `main` the round saw. The `merge-ready` workflow sets a status of its own name ([when `main` moves](#when-main-moves-under-an-open-pull-request)).
 
 Required status checks are set by the owner in the repository settings (a ruleset or branch protection on `main` and `release/*`): `lint`, `build_and_test`, `asdlc-verify`, `docs-updated`, `owner-approval` and, once verification rounds run on every pull request, `agent-verdict`. Until then the checks run but block nothing.
+
+## What is due
+
+`make due` (`tool/loop_due.py`) reads every open pull request, and every open issue labelled `ready`, and prints one line each. Nobody starts a verification round by hand: what calls `make due` was chosen in the adoption, and it starts a fresh session for each line it may start.
+
+| Line | When | Who acts |
+|---|---|---|
+| `round` | CI has passed on the head and it has no verdict; or its verdict is green and `make merge-ready` asks for a round after a merge; or the owner labelled it `verify` | the loop |
+| `fix` | a CI job failed, the last round had findings, or git cannot merge `main` in | a builder |
+| `build` | an issue is labelled `ready` and no open pull request closes it | a builder |
+| `wait` | CI still runs, or a round runs: its `pending` status is younger than two hours | nobody |
+| `yours` | the verdict is green and stands, so the pull request is ready for review and merge, with the `lint-rules-approved` label where the line says so; a round couldn't check a step; three rounds did not pass; a round never ended | the owner |
+
+The CI jobs a round waits for are `{{CI_JOBS}}` in the `Makefile`. `owner-approval` is never one of them: a verdict that waits for the owner's label makes the owner come twice, once to label and once to merge. Pull requests of bots and drafts are left out. A head whose last round had findings gets no second round by itself: the fix makes a new head, and that one gets it.
 
 ## When `main` moves under an open pull request
 

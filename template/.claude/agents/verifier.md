@@ -16,6 +16,8 @@ This file has two parts: how a session runs a round, and what the agent does in 
 
 For the session that runs the round. That is never the session that built the pull request: it saw the work being built, and a check needs eyes that didn't.
 
+Nobody starts a round by hand. `make due` lists a head as "round" when CI has passed on it and it has no verdict, when `make merge-ready` asks for a round after a merge, or when the owner put the `verify` label on its pull request, which starts a round whatever the last one said. What calls it was chosen in the adoption: a session the owner leaves running, the CI system's runner on the owner's machine, or a schedule. A round that nobody watches has nobody to ask: it ends with the verdict comment and the status.
+
 1. **Which head, which round.** `gh pr view <n> --repo {{GITHUB_OWNER}}/{{REPO}} --json headRefOid,baseRefName,closingIssuesReferences,title`. Every new head gets a round of its own. The round's number is one more than the comments on the pull request whose first line starts with `## Agent verdict for`; count them, don't read them yet. After three rounds no fourth starts on its own (step 8).
 2. **Pending.** Set the status on the head commit, so the pull request shows a check is running:
 
@@ -48,7 +50,7 @@ For the session that runs the round. That is never the session that built the pu
    ```
 
    `success` only when every step passed and every gate is green on that head. Its description ends with "main at" and the full commit of `origin/main` the round saw, whether the head was level with it or checked on its merge with it: `make merge-ready` reads it there, and after a later merge asks for a new round only when that merge touches what this pull request touches. A FAIL: `failure`, described as "N of M steps failed: see the verdict". A step that couldn't be checked, or a gate that failed or still runs: `failure`, described as "Couldn't check: <what, in a few words>". The description stays under 140 characters.
-8. **Who goes next.** A FAIL goes back to the builder: send the builder's session the comment's link. The builder fixes it on the branch, with a test where the cause is logic, and the new head gets a fresh round. A finding too big for the pull request becomes a new issue, linked from the verdict. After the third round the findings go to the owner instead, under "For you to decide".
+8. **Who goes next.** A FAIL goes back through the comment, which says what was done, what was expected and what the app showed: where the builder's session is known, send it the comment's link. Whoever fixes it does so on the branch, with a test where the cause is logic, and the new head gets a fresh round. A finding too big for the pull request becomes a new issue, linked from the verdict. After the third round the findings go to the owner instead, under "For you to decide".
 
 Never, in a round or in the app check: merge, use `--admin`, dispatch a workflow or a deploy, push to the pull request's branch, change a label, or touch a Dependabot pull request. Nothing is sent to production; the app talks to development ({{DEV_ENVIRONMENT}}) only.
 

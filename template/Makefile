@@ -21,7 +21,10 @@ merge-ready: ## Says whether pull request PR=<number> can still be merged as it 
 	checked=$$(gh api "repos/{owner}/{repo}/commits/$$sha/statuses" --jq '[.[] | select(.context == "agent-verdict")][0] | select(.state == "success") | .description' 2>/dev/null | grep -oE 'main at [0-9a-f]{40}' | cut -c9-); \
 	python3 tool/merge_ready.py --base origin/main --head $$sha $${checked:+--checked $$checked} {{MERGE_AREAS}}
 
+due: ## Says what is due on the open pull requests and issues: a verification round, a fix, a build, and what waits for the owner (docs/architecture/github-workflows.md)
+	@python3 tool/loop_due.py {{CI_JOBS}} $(if $(PR),--pr $(PR))
+
 asdlc-verify: ## Checks the ASDLC scorecard and runs again the checks behind its passed rows (docs/asdlc/scorecard.md)
 	python3 tool/asdlc_verify.py
 
-.PHONY: help feature-map lint test check merge-ready asdlc-verify
+.PHONY: help feature-map lint test check merge-ready due asdlc-verify
