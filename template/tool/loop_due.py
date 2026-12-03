@@ -9,6 +9,8 @@ VERDICT = "agent-verdict"
 LABEL = "verify"
 READY = "ready"
 APPROVAL = "owner-approval"
+CONFLICT = "CONFLICTING"
+CONFLICTS = "git cannot merge main in: GitHub shows a conflict"
 HEADING = "## Agent verdict for "
 STALE = 120
 ROUNDS = 3
@@ -63,14 +65,13 @@ def decide(pull):
     if state == "failed":
         return "fix", f"CI's {job} job failed"
     if state == "running":
+        if pull["mergeable"] == CONFLICT:
+            return "fix", CONFLICTS
         return "wait", f"labelled {LABEL}: the round starts when CI's {job} job has passed" if labelled else f"CI's {job} job has not passed yet"
     if labelled:
         return "round", f"you labelled it {LABEL}"
-    merge, line = pull["merge"]
-    if merge == "base":
-        return "fix", line
-    if merge not in ("fine", "round"):
-        return "wait", "make merge-ready could not answer: " + line
+    if pull["mergeable"] == CONFLICT:
+        return "fix", CONFLICTS
     if verdict["state"] == "pending":
         return "yours", f"the last round did not end: label it {LABEL} to run it again"
     if verdict["state"] == "none":
@@ -81,8 +82,6 @@ def decide(pull):
         if verdict["description"].startswith("Couldn't"):
             return "yours", "the round " + verdict["description"][0].lower() + verdict["description"][1:]
         return "fix", verdict["description"] or "the round had findings"
-    if merge == "round":
-        return "round", line
     return "yours", "ready for your review and merge" + (", with your lint-rules-approved label" if pull["label_needed"] else "")
 
 
@@ -118,23 +117,8 @@ def gh(*args):
     return json.loads(done.stdout)
 
 
-def merge_ready(number):
-    done = subprocess.run(["make", "-s", "merge-ready", f"PR={number}"], capture_output=True, text=True)
-    said_lines = [line for line in done.stdout.splitlines() if line.strip()]
-    line = said_lines[-1] if said_lines else "no answer"
-    return answered(done.returncode, line), line
-
-
-def answered(code, line):
-    if line.startswith("Needs main merged in"):
-        return "base"
-    if line.startswith("Needs a round"):
-        return "round"
-    return "fine" if code == 0 else "unknown"
-
-
 def gathered(jobs, only, now):
-    fields = "number,headRefOid,author,isDraft,labels,closingIssuesReferences"
+    fields = "number,headRefOid,author,isDraft,labels,closingIssuesReferences,mergeable"
     pulls = []
     for raw in gh("pr", "list", "--state", "open", "--base", "main", "--limit", "100", "--json", fields):
         if only and raw["number"] != only:
@@ -147,6 +131,7 @@ def gathered(jobs, only, now):
             "draft": raw["isDraft"],
             "labels": [label["name"] for label in raw["labels"]],
             "closes": [issue["number"] for issue in raw.get("closingIssuesReferences") or []],
+            "mergeable": raw.get("mergeable") or "",
         }
         if not pull["bot"] and not pull["draft"]:
             runs = gh("api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100")["check_runs"]
@@ -154,7 +139,6 @@ def gathered(jobs, only, now):
             pull["label_needed"] = label_needed(runs)
             pull["verdict"] = said(gh("api", f"repos/{{owner}}/{{repo}}/commits/{sha}/statuses?per_page=100"), now)
             pull["failed"] = failed_rounds(gh("api", f"repos/{{owner}}/{{repo}}/issues/{raw['number']}/comments?per_page=100"))
-            pull["merge"] = merge_ready(raw["number"]) if pull["ci"][0] == "passed" else ("fine", "")
         pulls.append(pull)
     issues = [] if only else gh("issue", "list", "--state", "open", "--label", READY, "--limit", "100", "--json", "number")
     return pulls, issues

@@ -31,7 +31,9 @@ The pattern skips GitHub's own `${{ ... }}` expressions in the workflows.
 |---|---|---|
 | `{{PROJECT_NAME}}` | the product's name | `Acme` |
 | `{{CI_JOBS}}` | in the `Makefile`: the CI jobs that have to pass on a head before a verification round starts; never the job that waits for the owner's label | `--ci-job lint --ci-job build_and_test --ci-job docs-updated` |
-| `{{MERGE_AREAS}}` | in the `Makefile`: what makes two open pull requests meet (`docs/architecture/github-workflows.md`) | `--code .dart --shared pubspec.lock --rules Makefile --rules tool/ --rules analysis_options.yaml --rules .github/workflows/` |
+| `{{CI_WORKFLOW}}` | in `.github/workflows/agent-round.yml`: the name of the CI workflow whose green end starts a round | `CI` |
+| `{{ROUND_RUNNER_LABEL}}` | in the same file: the label of the owner's runner that runs rounds | `agent-rounds` |
+| `{{ROUND_PROGRAMS}}` | in the `Makefile`: the programs a round needs on the runner | `git gh jq python3 claude flutter` |
 | `{{GITHUB_OWNER}}` and `{{REPO}}` | the repository on GitHub | `acme-inc` and `acme-ios` |
 | `{{OWNER_LOGIN}}` | the GitHub login of the person who approves lint rule changes | `octocat` |
 | `{{OWNER_NAME}}` | the decision-maker named in decision records | `Ada` |
@@ -69,7 +71,7 @@ These are the owner's steps; agents never do them.
 
 1. Create the labels (`docs/architecture/github-workflows.md` has the commands): `docs-not-needed`, `lint-rules-approved`, `needs:human`, `ready`, `verify`, `asdlc`.
 2. Create a GitHub Project for the organization or the user, with a Status field (for example Todo, In progress, In review, Done), and add the repository's issues to it. Put its link in `AGENTS.md`.
-3. Make `lint`, `build_and_test`, `docs-updated` and `owner-approval` required status checks on `main` (a ruleset or branch protection). Add `agent-verdict` once verification rounds run on every pull request. Leave `merge-ready` as a status to read: it says, after each merge, which open pull requests need another look.
+3. Make `lint`, `build_and_test`, `docs-updated` and `owner-approval` required status checks on `main` (a ruleset or branch protection). Add `agent-verdict`, with GitHub Actions as its expected source, once the loop has posted its first verdict: before that no pull request could merge.
 4. Install `jq` wherever agents run, so the hook can read the commands it checks.
 
 ## 6. Write the first documents

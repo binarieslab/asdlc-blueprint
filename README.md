@@ -59,7 +59,7 @@ template/
 │   ├── lint.sh                    comment ban, analyzer, format check
 │   ├── asdlc_verify.py            checks the scorecard and runs the checks behind its passed rows
 │   ├── asdlc_checks.json          those checks, one per scorecard row
-│   ├── merge_ready.py             says which open pull requests a merge touches
+│   ├── loop_due.py                says what is due: a round, a fix, a build, and what waits for you
 │   ├── probes/                    checks that break a rule on purpose to see the guard catch it
 │   └── tests/                     the tools' own tests
 ├── .claude/
@@ -71,7 +71,7 @@ template/
     ├── ISSUE_TEMPLATE/            feature and bug, detailed enough for an agent
     ├── pull_request_template.md   with "What to check in the app" and "Decisions"
     ├── dependabot.yml
-    └── workflows/                 ci, asdlc-verify, docs-updated, owner-approval, merge-ready
+    └── workflows/                 ci, asdlc-verify, docs-updated, owner-approval, agent-round
 ```
 
 ## Get it
@@ -111,7 +111,7 @@ The skill was shaped by test runs on three repositories of different kinds: a ba
 
 `make due` prints the same list the loop works from, and under it what waits for you: a question, a label on a change to a protected path, a merge. What calls it is chosen in the adoption (stage 3): a session you leave running, your CI system's runner on your machine, or a schedule. Until one is in place, you start each step yourself from that list.
 
-Several issues are in work at the same time, each in a session and a worktree of its own, each built on `main` as it was when it started. You merge in any order. After each merge the `merge-ready` status says for every other open pull request whether its verdict still stands, whether a round has to look at its merge with `main`, or, when git cannot merge the two, that its builder has to take `main` in. Nothing else waits for a merge.
+Several issues are in work at the same time, each in a session and a worktree of its own, each built on `main` as it was when it started. You merge in any order. A merge leaves the others as they are: only a pull request that GitHub can no longer merge goes back to its builder. Nothing else waits for a merge.
 
 ## What this does not cover yet
 

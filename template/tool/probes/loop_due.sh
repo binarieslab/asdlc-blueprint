@@ -3,7 +3,7 @@ set -eu
 mode=${1:-}
 
 case "$mode" in
-green | label | third | running)
+green | label | third | running | conflict)
 	python3 -B - "$mode" <<'EOF'
 import pathlib
 import sys
@@ -23,7 +23,7 @@ pull = {
     "label_needed": False,
     "verdict": {"state": "none", "age": 0, "description": ""},
     "failed": 0,
-    "merge": ("fine", "Level with main"),
+    "mergeable": "MERGEABLE",
 }
 pull.update(
     {
@@ -31,13 +31,14 @@ pull.update(
         "label": {"labels": ["verify"], "verdict": {"state": "failure", "age": 300, "description": "2 findings: see the verdict"}},
         "third": {"failed": 3},
         "running": {"ci": ("running", "golang")},
+        "conflict": {"mergeable": "CONFLICTING", "verdict": {"state": "success", "age": 300, "description": "Passed"}},
     }[sys.argv[1]]
 )
 print("\n".join(loop_due.shown(loop_due.listed([pull], []))))
 EOF
 	;;
 *)
-	echo "usage: loop_due.sh green | label | third | running"
+	echo "usage: loop_due.sh green | label | third | running | conflict"
 	exit 2
 	;;
 esac

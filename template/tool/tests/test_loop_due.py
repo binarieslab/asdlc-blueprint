@@ -9,9 +9,7 @@ import loop_due
 
 JOBS = ["lint", "golang"]
 NOW = datetime.datetime(2026, 12, 2, 12, 0, tzinfo=datetime.timezone.utc)
-LEVEL = ("fine", "Level with main")
-ROUND = ("round", "Needs a round on its merge with main: both changed pkg/clubs/")
-BASE = ("base", "Needs main merged in: conflict in infrastructure/test/__snapshots__/infrastructure.test.js.snap")
+CONFLICT = ("fix", "git cannot merge main in: GitHub shows a conflict")
 
 
 def run(name, conclusion="success", status="completed", started="2026-12-02T11:00:00Z"):
@@ -34,7 +32,7 @@ def pull(**changed):
         "label_needed": False,
         "verdict": {"state": "none", "age": 0, "description": ""},
         "failed": 0,
-        "merge": LEVEL,
+        "mergeable": "MERGEABLE",
     }
     made.update(changed)
     return made
@@ -71,7 +69,7 @@ class WhatCIsays(unittest.TestCase):
 
 class WhatTheLastRoundSaid(unittest.TestCase):
     def test_no_status_is_no_verdict(self):
-        self.assertEqual(loop_due.said([status("success", context="merge-ready")], NOW)["state"], "none")
+        self.assertEqual(loop_due.said([status("success", context="golang")], NOW)["state"], "none")
 
     def test_the_newest_status_counts_with_its_age(self):
         statuses = [status("success", at="2026-12-02T11:45:00Z"), status("pending", at="2026-12-02T11:30:00Z")]
@@ -110,17 +108,25 @@ class WhatIsDue(unittest.TestCase):
 
     def test_the_label_starts_a_round_whatever_the_last_one_said(self):
         for last in (verdict("success"), verdict("failure", description="2 findings: see the verdict"), verdict("pending", age=500), verdict("none")):
-            self.assertEqual(loop_due.decide(pull(verdict=last, labels=["verify"], failed=5, merge=BASE)), ("round", "you labelled it verify"))
+            self.assertEqual(loop_due.decide(pull(verdict=last, labels=["verify"], failed=5, mergeable="CONFLICTING")), ("round", "you labelled it verify"))
 
     def test_the_label_waits_for_ci(self):
         self.assertEqual(loop_due.decide(pull(labels=["verify"], ci=("running", "lint")))[0], "wait")
         self.assertEqual(loop_due.decide(pull(labels=["verify"], ci=("failed", "lint")))[0], "fix")
 
-    def test_a_conflict_with_main_is_a_fix_before_any_round(self):
-        self.assertEqual(loop_due.decide(pull(merge=BASE)), ("fix", BASE[1]))
+    def test_a_conflict_that_github_shows_is_a_fix_before_any_round(self):
+        self.assertEqual(loop_due.decide(pull(mergeable="CONFLICTING")), CONFLICT)
+        self.assertEqual(loop_due.decide(pull(mergeable="CONFLICTING", verdict=verdict("success"))), CONFLICT)
 
-    def test_a_green_verdict_that_main_has_overtaken_gets_a_round(self):
-        self.assertEqual(loop_due.decide(pull(verdict=verdict("success"), merge=ROUND)), ("round", ROUND[1]))
+    def test_a_conflict_is_a_fix_while_ci_has_not_run_because_github_starts_no_ci_on_it(self):
+        self.assertEqual(loop_due.decide(pull(mergeable="CONFLICTING", ci=("running", "lint"))), CONFLICT)
+
+    def test_a_head_behind_main_that_merges_cleanly_starts_nothing(self):
+        self.assertEqual(loop_due.decide(pull(verdict=verdict("success"), mergeable="MERGEABLE"))[0], "yours")
+
+    def test_a_flag_github_has_not_worked_out_yet_is_no_conflict(self):
+        self.assertEqual(loop_due.decide(pull(mergeable="UNKNOWN")), ("round", "no verdict on this head"))
+        self.assertEqual(loop_due.decide(pull(mergeable="")), ("round", "no verdict on this head"))
 
     def test_a_green_verdict_that_still_stands_is_the_owners(self):
         self.assertEqual(loop_due.decide(pull(verdict=verdict("success"))), ("yours", "ready for your review and merge"))
@@ -140,15 +146,6 @@ class WhatIsDue(unittest.TestCase):
     def test_a_gate_the_round_could_not_pass_is_the_owners_too(self):
         found = loop_due.decide(pull(verdict=verdict("failure", description="Couldn't pass: owner-approval waits for the owner")))
         self.assertEqual(found, ("yours", "the round couldn't pass: owner-approval waits for the owner"))
-
-    def test_the_answer_of_merge_ready_is_read_from_its_line_because_make_hides_the_exit_code(self):
-        self.assertEqual(loop_due.answered(2, ROUND[1]), "round")
-        self.assertEqual(loop_due.answered(2, BASE[1]), "base")
-        self.assertEqual(loop_due.answered(0, "Behind main by 2, nothing in common: no update needed"), "fine")
-        self.assertEqual(loop_due.answered(2, "no answer"), "unknown")
-
-    def test_an_answer_merge_ready_could_not_give_starts_nothing(self):
-        self.assertEqual(loop_due.decide(pull(merge=("unknown", "no answer")))[0], "wait")
 
 
 class TheList(unittest.TestCase):

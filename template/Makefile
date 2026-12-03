@@ -13,18 +13,35 @@ test: feature-map ## Feature map check, then the tests and the lint tool's own t
 
 check: lint test ## The Gate in one command: lint, then test
 
-merge-ready: ## Says whether pull request PR=<number> can still be merged as it was checked, now that main has moved (docs/architecture/github-workflows.md)
-	@test -n "$(PR)" || { echo "usage: make merge-ready PR=<number>"; exit 2; }
-	@git fetch -q origin main
-	@git fetch -q origin refs/pull/$(PR)/head
-	@sha=$$(git rev-parse FETCH_HEAD); \
-	checked=$$(gh api "repos/{owner}/{repo}/commits/$$sha/statuses" --jq '[.[] | select(.context == "agent-verdict")][0] | select(.state == "success") | .description' 2>/dev/null | grep -oE 'main at [0-9a-f]{40}' | cut -c9-); \
-	python3 tool/merge_ready.py --base origin/main --head $$sha $${checked:+--checked $$checked} {{MERGE_AREAS}}
-
 due: ## Says what is due on the open pull requests and issues: a verification round, a fix, a build, and what waits for the owner (docs/architecture/github-workflows.md)
 	@python3 tool/loop_due.py {{CI_JOBS}} $(if $(PR),--pr $(PR))
+
+rounds-doctor: ## On the runner: says whether this machine and user can run a verification round
+	@missing=0; for program in {{ROUND_PROGRAMS}}; do \
+		command -v $$program >/dev/null 2>&1 || { echo "missing: $$program is not on this user's PATH"; missing=1; }; \
+	done; \
+	[ -n "$$CLAUDE_CODE_OAUTH_TOKEN" ] || claude auth status >/dev/null 2>&1 || { echo "missing: no Claude sign-in: the workflow passes the secret CLAUDE_CODE_OAUTH_TOKEN, made with claude setup-token"; missing=1; }; \
+	for place in . "$$HOME"; do \
+		free=$$(df -Pk "$$place" | awk 'NR == 2 {print int($$4 / 1048576)}'); \
+		[ "$$free" -ge 10 ] || { echo "missing: $$free GB free on the disk of $$place, and a round needs 10"; missing=1; }; \
+	done; \
+	[ $$missing -eq 0 ] && echo "this user can run a verification round"; exit $$missing
+
+rounds: ## On the runner only: runs a verification round for each pull request that make due lists as "round" (docs/architecture/github-workflows.md)
+	@test "$(GITHUB_ACTIONS)" = true || { echo "make rounds runs on the runner only: label the pull request verify, or wait for CI to pass"; exit 2; }
+	@git worktree prune
+	@python3 tool/loop_due.py {{CI_JOBS}} --rounds > "$(RUNNER_TEMP)/rounds.txt" || exit 1; \
+	while read -r number sha; do \
+		echo "round on #$$number at $$sha"; \
+		gh api -X DELETE "repos/{owner}/{repo}/issues/$$number/labels/verify" >/dev/null 2>&1 || true; \
+		claude -p "Run a verification round on pull request #$$number of this repository, head $$sha, as .claude/agents/verifier.md says under \"Running a round\". Nobody is at the keyboard: ask nothing, wait for nobody, and end with the verdict comment and the agent-verdict status. Keep the evidence folder under $(RUNNER_TEMP)/round-$$number." --permission-mode auto < /dev/null || echo "the session for #$$number ended with an error"; \
+		state=$$(gh api "repos/{owner}/{repo}/commits/$$sha/statuses?per_page=100" --jq '[.[] | select(.context == "agent-verdict")] | sort_by(.created_at) | last | .state // "none"'); \
+		case "$$state" in success|failure|error) ;; *) \
+			gh api "repos/{owner}/{repo}/statuses/$$sha" -f state=failure -f context=agent-verdict -f description="Couldn't check: the round ended without a verdict: see the workflow run" -f target_url="$(GITHUB_SERVER_URL)/$(GITHUB_REPOSITORY)/actions/runs/$(GITHUB_RUN_ID)" >/dev/null ;; \
+		esac; \
+	done < "$(RUNNER_TEMP)/rounds.txt"
 
 asdlc-verify: ## Checks the ASDLC scorecard and runs again the checks behind its passed rows (docs/asdlc/scorecard.md)
 	python3 tool/asdlc_verify.py
 
-.PHONY: help feature-map lint test check merge-ready due asdlc-verify
+.PHONY: help feature-map lint test check due rounds rounds-doctor asdlc-verify

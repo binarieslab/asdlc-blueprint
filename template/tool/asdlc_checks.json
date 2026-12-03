@@ -7,30 +7,6 @@
       "contains": "comment not allowed"
     },
     {
-      "row": "A merge asks only the pull requests it touches for a new round",
-      "run": "sh tool/probes/side_by_side.sh apart",
-      "expect": "pass",
-      "contains": "nothing in common: no update needed"
-    },
-    {
-      "row": "A merge asks only the pull requests it touches for a new round",
-      "run": "sh tool/probes/side_by_side.sh together",
-      "expect": "fail",
-      "contains": "Needs a round on its merge with main: both changed src/orders/"
-    },
-    {
-      "row": "A merge asks only the pull requests it touches for a new round",
-      "run": "sh tool/probes/side_by_side.sh checked",
-      "expect": "pass",
-      "contains": "nothing in common since"
-    },
-    {
-      "row": "A merge asks only the pull requests it touches for a new round",
-      "run": "sh tool/probes/side_by_side.sh conflict",
-      "expect": "fail",
-      "contains": "Needs main merged in: conflict in src/orders/hide.go"
-    },
-    {
       "row": "A new head gets its verification round without the owner starting it",
       "run": "sh tool/probes/loop_due.sh green",
       "expect": "pass",
@@ -53,6 +29,12 @@
       "run": "sh tool/probes/loop_due.sh running",
       "expect": "pass",
       "contains": "wait  #7 aaaaaaa: CI's golang job has not passed yet"
+    },
+    {
+      "row": "A new head gets its verification round without the owner starting it",
+      "run": "sh tool/probes/loop_due.sh conflict",
+      "expect": "pass",
+      "contains": "fix   #7 aaaaaaa: git cannot merge main in: GitHub shows a conflict"
     }
   ]
 }

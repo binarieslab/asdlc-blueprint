@@ -164,7 +164,7 @@ A repository of any profile may also publish something other software loads: a s
 | 1 | One command that says whether the repository is healthy | [stages/1-one-green-command.md](stages/1-one-green-command.md) |
 | 2 | Boundaries, narrowed APIs, the comment rule, the dependency gate, the secrets scan | [stages/2-constraints-in-code.md](stages/2-constraints-in-code.md) |
 | 3 | Journeys, verification rounds on the real product, and a loop that starts its own steps | [stages/3-verify-the-real-product.md](stages/3-verify-the-real-product.md) |
-| 4 | Compatibility with shipped versions, feature flags, rollback, credentials | [stages/4-release-safety.md](stages/4-release-safety.md) |
+| 4 | Compatibility with shipped versions, feature flags, rollback, credentials, and a deploy that is checked before the merge and shown after it | [stages/4-release-safety.md](stages/4-release-safety.md) |
 | 5 | What an agent can never do, made impossible | [stages/5-safety-boundary.md](stages/5-safety-boundary.md) |
 | 6 | `AGENTS.md` with its line between the owner's decisions and an agent's, the docs, the feature map and the issue forms, kept small | [stages/6-the-small-written-contract.md](stages/6-the-small-written-contract.md) |
 | 7 | Five real changes through the loop, with their numbers | [stages/7-prove-the-loop.md](stages/7-prove-the-loop.md) |

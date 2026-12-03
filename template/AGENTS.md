@@ -108,8 +108,7 @@ Before considering any change done, `make check` passes ([Commands](#commands)).
 
 ## Commands
 
-- `make due`: what is due in the loop, and what waits for the owner
-- `make merge-ready PR=<n>`: whether an open pull request can still be merged as it was checked, now that `main` has moved. Build on `main` as it is when you start, and never wait for another pull request's merge
+- `make due`: what is due in the loop, and what waits for the owner. Build on `main` as it is when you start, and never wait for another pull request's merge: a branch behind `main` is no finding, and one that GitHub cannot merge comes back as a fix
 - `make lint`: the feature map check, then `tool/lint.sh`
 - `make test`: the feature map check, then the tests and the tool tests
 - `make check`: `make lint`, then `make test`
