@@ -22,6 +22,8 @@ cd <evidence folder>/worktree
 {{the install and build commands, with the development configuration}}
 ```
 
+When the round gives you a merge commit and its folder, the head merged with `main` on this machine, build there in place of the first two commands: that is the code as it will be on `main`.
+
 Never build in the builder's checkout, and never switch its branch.
 
 ## 2. Confirm the build

@@ -5,6 +5,36 @@
       "run": "sh tool/probes/comment_ban.sh",
       "expect": "fail",
       "contains": "comment not allowed"
+    },
+    {
+      "row": "A new head gets its verification round without the owner starting it",
+      "run": "sh tool/probes/loop_due.sh green",
+      "expect": "pass",
+      "contains": "round #7 aaaaaaa: no verdict on this head"
+    },
+    {
+      "row": "A new head gets its verification round without the owner starting it",
+      "run": "sh tool/probes/loop_due.sh label",
+      "expect": "pass",
+      "contains": "round #7 aaaaaaa: you labelled it verify"
+    },
+    {
+      "row": "A new head gets its verification round without the owner starting it",
+      "run": "sh tool/probes/loop_due.sh third",
+      "expect": "pass",
+      "contains": "yours #7 aaaaaaa: 3 rounds did not pass: the findings are yours to decide"
+    },
+    {
+      "row": "A new head gets its verification round without the owner starting it",
+      "run": "sh tool/probes/loop_due.sh running",
+      "expect": "pass",
+      "contains": "wait  #7 aaaaaaa: CI's golang job has not passed yet"
+    },
+    {
+      "row": "A new head gets its verification round without the owner starting it",
+      "run": "sh tool/probes/loop_due.sh conflict",
+      "expect": "pass",
+      "contains": "fix   #7 aaaaaaa: git cannot merge main in: GitHub shows a conflict"
     }
   ]
 }

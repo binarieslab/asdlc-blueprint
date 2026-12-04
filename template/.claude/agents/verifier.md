@@ -16,6 +16,8 @@ This file has two parts: how a session runs a round, and what the agent does in 
 
 For the session that runs the round. That is never the session that built the pull request: it saw the work being built, and a check needs eyes that didn't.
 
+Nobody starts a round by hand. `make due` lists a head as "round" when CI has passed on it and it has no verdict, or when the owner put the `verify` label on its pull request, which starts a round whatever the last one said. What calls it was chosen in the adoption; where it is the CI system's runner on the owner's machine, `make rounds` starts a fresh headless session for each line, and the comment and the status come from the CI system's own identity. A round that nobody watches has nobody to ask: it ends with the verdict comment and the status.
+
 1. **Which head, which round.** `gh pr view <n> --repo {{GITHUB_OWNER}}/{{REPO}} --json headRefOid,baseRefName,closingIssuesReferences,title`. Every new head gets a round of its own. The round's number is one more than the comments on the pull request whose first line starts with `## Agent verdict for`; count them, don't read them yet. After three rounds no fourth starts on its own (step 8).
 2. **Pending.** Set the status on the head commit, so the pull request shows a check is running:
 
@@ -23,15 +25,17 @@ For the session that runs the round. That is never the session that built the pu
    gh api repos/{{GITHUB_OWNER}}/{{REPO}}/statuses/<sha> -f state=pending -f context=agent-verdict -f description="Agent check running: gates and the app check"
    ```
 
-3. **Gates.** They run beside the app check, on the exact head commit: CI's `lint`, `build_and_test`, `docs-updated` and `owner-approval`, and the branch isn't behind its base.
+3. **Gates.** They run beside the app check, on the exact head commit: CI's `lint`, `build_and_test` and `docs-updated`, and GitHub can merge the head.
 
    ```bash
    gh api repos/{{GITHUB_OWNER}}/{{REPO}}/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'
-   gh api repos/{{GITHUB_OWNER}}/{{REPO}}/compare/<base>...<sha> --jq .behind_by
+   gh pr view <n> --repo {{GITHUB_OWNER}}/{{REPO}} --json mergeable --jq .mergeable
    ```
 
-   CI still running: start the app check, then look again before the verdict. A gate that is still running then, or failed, is written into the verdict as it is. `owner-approval` fails while a change to a protected file waits for the owner's `lint-rules-approved` label: that goes under "For you to decide", and no agent adds the label.
-4. **The app check,** one `verifier` agent. Give it the pull request's number, the head commit, the base, the issue, the round's number and an evidence folder of its own, outside every checkout. Nothing about how the work was built, and not the earlier verdicts.
+   CI still running: start the app check, then look again before the verdict. A gate that is still running then, or failed, is written into the verdict as it is. `owner-approval` is no gate: a change to a protected file waits for the owner's `lint-rules-approved` label, which the owner adds when reading the verdict. That goes under "For you to decide", and no agent adds the label.
+
+   `CONFLICTING` is a finding: git cannot merge the two, the builder merges `main` in, and the new head gets its round. A head that is behind `main` and merges is no finding and gets no check of its own: the required checks of `main` ask for CI and this verdict on the head that merges, and `main` is tested after every merge (`docs/architecture/github-workflows.md`, "When `main` moves under an open pull request").
+4. **The app check,** one `verifier` agent. Give it the pull request's number, the head commit, the base, the issue, the round's number and an evidence folder of its own, outside every checkout; from round 2 on, also which steps to do again (Later rounds, below). Nothing about how the work was built, and not the earlier verdicts.
 5. **Look at the evidence** before posting. Every step has a screenshot, and every FAIL says what was done, what was expected and what the app showed. Open the screenshots of the FAILs. A FAIL that its screenshot doesn't show goes back to the agent, or becomes "couldn't check".
 6. **The verdict comment,** one, posted with `gh pr comment <n> --repo {{GITHUB_OWNER}}/{{REPO}} --body-file <file>` (Verdict, below). Keep its URL, which the command prints.
 7. **The status,** on the same head commit, pointing at the comment:
@@ -40,8 +44,19 @@ For the session that runs the round. That is never the session that built the pu
    gh api repos/{{GITHUB_OWNER}}/{{REPO}}/statuses/<sha> -f state=success -f context=agent-verdict -f description="Every step passed in the app" -f target_url=<comment url>
    ```
 
-   `success` only when every step passed and every gate is green on that head. A FAIL: `failure`, described as "N of M steps failed: see the verdict". A step that couldn't be checked, or a gate that failed or still runs: `failure`, described as "Couldn't check: <what, in a few words>". The description stays under 140 characters.
-8. **Who goes next.** A FAIL goes back to the builder: send the builder's session the comment's link. The builder fixes it on the branch, with a test where the cause is logic, and the new head gets a fresh round. A finding too big for the pull request becomes a new issue, linked from the verdict. After the third round the findings go to the owner instead, under "For you to decide".
+   `success` only when every gate is green on that head and every step passed, or passed in an earlier round and is not done again (Later rounds, below). A FAIL: `failure`, described as "N of M steps failed: see the verdict". A step that couldn't be checked, or a gate that failed or still runs: `failure`, described as "Couldn't check: <what, in a few words>". The description stays under 140 characters.
+8. **Who goes next.** A FAIL goes back through the comment, which says what was done, what was expected and what the app showed: where the builder's session is known, send it the comment's link. Whoever fixes it does so on the branch, with a test where the cause is logic, and the new head gets a fresh round. A finding too big for the pull request becomes a new issue, linked from the verdict. After the third round the findings go to the owner instead, under "For you to decide".
+
+### Later rounds
+
+Round 1 does every step. A later round checks the delta: read the table of the last verdict, and list the files changed since its head with `git diff --name-only <the last round's head> <sha>`.
+
+- **Always:** a step that failed or couldn't be checked in the last round, and a step about a document that changed.
+- **Only tests and documents changed:** nothing else.
+- **Files of one feature changed:** every step of that feature.
+- **Anything else changed** (shared code, the build, a dependency, the skill), or you cannot tell: every step.
+
+The verifier still writes its own list first and is told which of its steps to do. A step that is not done again keeps its row in the table, marked "passed in round N on `<sha7>`", so the owner sees the whole check in every verdict.
 
 Never, in a round or in the app check: merge, use `--admin`, dispatch a workflow or a deploy, push to the pull request's branch, change a label, or touch a Dependabot pull request. Nothing is sent to production; the app talks to development ({{DEV_ENVIRONMENT}}) only.
 
@@ -75,7 +90,8 @@ One comment, in plain English: short sentences, no attribution.
 <One paragraph: which build was opened and where, against development, signed in as whom, and what it comes to.>
 
 ### Gates
-- `lint`, `build_and_test`, `docs-updated`, `owner-approval` on `<sha7>`: <passed | which failed or still runs>. Behind `<base>` by N.
+- `lint`, `build_and_test`, `docs-updated`, `owner-approval` on `<sha7>`: <passed | which failed or still runs>.
+- GitHub: <the head merges with `main` | conflict: the builder merges `main` in>.
 
 ### Steps
 | # | A user does | Should see | Role | Result | Screenshot |
@@ -93,6 +109,6 @@ One comment, in plain English: short sentences, no attribution.
 ```
 
 - Leave out a section with nothing in it. "The lists" says where the description's list and the verifier's own differed.
-- The screenshots stay in the evidence folder; the comment gives the folder and each file's name.
+- The owner reads the verdict on a phone and cannot open a folder on the machine that ran the round. Publish a crop of each step's screenshot to the branch `evidence`, under `<pull request>/<sha7>/`, with every address, name and value of a test account masked, and link each from its row. The full screenshots stay in the evidence folder.
 - A step that couldn't be checked says why. Never write it as passed.
 - Quote no password, code, session, token or test-account value, and post no screenshot that shows one.

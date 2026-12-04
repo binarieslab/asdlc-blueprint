@@ -20,6 +20,10 @@ _What a user does and what they should see: at least one step for each acceptanc
 |---|---|---|
 | _A choice a reviewer would ask about_ | _Why this one_ | _What else was considered_ |
 
+## Protected files
+
+_Each file under a protected path that this changes, and why; "None" otherwise. The owner's `lint-rules-approved` label is the yes for them (`AGENTS.md`, "Rules a tool enforces")_
+
 ## Checklist
 
 - [ ] `make lint` and `make test` pass
