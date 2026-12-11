@@ -46,6 +46,6 @@ A measure command builds or starts what it needs and cleans up after itself. It 
 
 A tool that measures (a lab runner, a size analyzer) is a dependency and needs its own decision. Prefer what the stack and stage 3's tooling already give.
 
-**Readiness.** The date "ASDLC-ready since" is stage 7's and covers the rows of stages 0 to 7. The rows of this stage do not hold it back and do not reopen it. Once one of them has passed, `make asdlc-verify` keeps it true like any other row.
+**Readiness.** The date "ASDLC-ready since" is stage 7's and covers the rows of stages 0 to 7. The rows of this stage do not hold it back and do not reopen it. Once one of them has passed, `make asdlc-verify` keeps it true like any other row. A repository that adopted the blueprint before this stage existed has an older `tool/asdlc_verify.py`, which fails on a ready date with open rows: bring the template's current one in first, named in the Approval of 8.4, and only then add the four rows.
 
 **From the template.** `tool/asdlc_metrics.py` with its tests in `tool/tests/`, `tool/asdlc_metrics.json`, `tool/probes/metrics_budget.sh` with its two entries in `tool/asdlc_checks.json`, and the `metrics` and `metrics-round` targets with `metrics` as a prerequisite of `check`. The template's metrics file ships with one counted metric that every repository has, the length of `AGENTS.md`; replace or keep it. Copy the tool's entries in the template's `docs/architecture/code-style-and-lint.md`, "The budgets", into the repository's own docs.
