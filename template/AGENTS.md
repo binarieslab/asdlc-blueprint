@@ -17,6 +17,7 @@ This file is the contract for every agent, human or AI, that works in this repos
 - **Layers and banned APIs.** {{The dependency rules between layers or modules, and the APIs that may only be used through one wrapper, as a tool checks them.}}
 - **Analyzer and formatter clean**, the tests and `tool/` included.
 - **Documentation is part of the change.** A pull request that changes code without touching the docs fails `docs-updated` unless it is labelled `docs-not-needed`.
+- **Budgets on the outcome.** `make check` runs `make metrics`, which measures the numbers in `tool/asdlc_metrics.json` and fails when one is outside its budget. Read them before you design a change. A breach means building the change another way, never a looser budget: the file is a protected path.
 - **The feature map stays consistent.** `make lint` and `make test` run `feature-map/scripts/check.py`, which fails on a spec without a status per platform, a status that differs from `feature-map/INDEX.md`, a duplicate requirement ID or a broken link.
 
 **The lint rules belong to the owner.** `tool/`, `feature-map/scripts/`, the analyzer configuration ({{ANALYZER_CONFIG}}), `.github/workflows/`, `.claude/settings.json` and `.claude/hooks/` are the protected paths, and Claude Code blocks these writes. If a rule or a workflow has to change, prepare the change for the owner to apply and list each file and why in the pull request under "Protected files". The pull request waits until the owner adds the `lint-rules-approved` label, which agents never add. That label is the owner's yes: do not ask for it in chat first. Keep such a change in a pull request of its own where you can, because a push removes the label.
@@ -46,7 +47,7 @@ A pull request is checked in the running app, with CI's tests beside it. It is n
 3. **Check.** Two checks run side by side on the pull request's head:
    - CI runs `make lint` and `make test`. That is the check on the logic.
    - The app check, which starts by itself once CI has passed on the head. An agent that didn't build the change (`.claude/agents/verifier.md`) opens the app built from that head against development, writes its own list of steps from the issue's acceptance criteria, compares it with the description's, then does every step as a user would and keeps a screenshot of each.
-4. **Verdict.** One comment on the pull request, each step with PASS, FAIL or "couldn't check" and its evidence, plus the `agent-verdict` status, which is `success` only when every step passed. A finding is one thing only: the app doesn't do what the issue says, or something is visibly broken on the way there.
+4. **Verdict.** One comment on the pull request, each step with PASS, FAIL or "couldn't check" and its evidence, plus the `agent-verdict` status, which is `success` only when every step passed. A finding is one thing only: the app doesn't do what the issue says, something is visibly broken on the way there, or a number is outside its budget.
 5. **Loop.** A FAIL comes back through the pull request, with what was done, what was expected and what the app showed, so that a session that never saw the change built can fix it. It is fixed on the branch, with a test where the cause is logic, and the new head gets a new check. A finding too big for this round becomes a new issue. After three rounds the findings go to the owner.
 6. **Learn.** The verdict marks each finding "this change" or "project". A project finding comes from something the docs don't say, or say wrongly. Its fix changes them in the same pull request, so the next change starts from them: a rule goes into this file, how the code works goes into `docs/` and the feature map, and how to reach or drive a screen goes into the verification skill's `features/`. The next check confirms that the docs changed.
 
@@ -111,7 +112,8 @@ Before considering any change done, `make check` passes ([Commands](#commands)).
 - `make due`: what is due in the loop, and what waits for the owner. Build on `main` as it is when you start, and never wait for another pull request's merge: a branch behind `main` is no finding, and one that GitHub cannot merge comes back as a fix
 - `make lint`: the feature map check, then `tool/lint.sh`
 - `make test`: the feature map check, then the tests and the tool tests
-- `make check`: `make lint`, then `make test`
+- `make check`: `make lint`, then `make test`, then `make metrics`
+- `make metrics`: the budgets; the round runs `make metrics-round BASE=origin/main`, the head beside the base
 - `make feature-map`: the feature map check alone
 - `make asdlc-verify`: the scorecard check, which CI runs on every pull request
 - {{`make run`, `make build`, `make deploy`, and anything else an agent needs}}

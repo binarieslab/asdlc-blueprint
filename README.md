@@ -40,7 +40,7 @@ template/
 ├── AGENTS.md                      the contract every agent reads first
 ├── CLAUDE.md                      points Claude Code at AGENTS.md
 ├── TESTING_STRATEGY.md            what to test, test-first, journeys, snapshots
-├── Makefile                       make lint, make test, make check, make feature-map, make asdlc-verify
+├── Makefile                       make lint, make test, make metrics, make check, make asdlc-verify
 ├── feature-map/                   WHAT the product does
 │   ├── INDEX.md                   every feature, its status per platform
 │   ├── AGENTS.md                  how to write and keep a spec
@@ -59,6 +59,8 @@ template/
 │   ├── lint.sh                    comment ban, analyzer, format check
 │   ├── asdlc_verify.py            checks the scorecard and runs the checks behind its passed rows
 │   ├── asdlc_checks.json          those checks, one per scorecard row
+│   ├── asdlc_metrics.py           measures the numbers that matter and fails when one breaks its budget
+│   ├── asdlc_metrics.json         those numbers: the harm each stands for, its measure and its budget
 │   ├── loop_due.py                says what is due: a round, a fix, a build, and what waits for you
 │   ├── probes/                    checks that break a rule on purpose to see the guard catch it
 │   └── tests/                     the tools' own tests
@@ -96,9 +98,13 @@ cp -R asdlc-blueprint/skills/asdlc-adopt ~/.claude/skills/
 
 Then start a Claude Code session in your repository and say: "Use the asdlc-adopt skill on this repository." It keeps a scorecard and a record of your decisions in `docs/asdlc/`, so a later session continues where the last one stopped.
 
-A repository is ASDLC-ready when every row of that scorecard has passed or does not apply. `make asdlc-verify` keeps the claim honest afterwards: CI runs it on every pull request, and it fails when a passed row's check no longer holds.
+A repository is ASDLC-ready when every row of stages 0 to 7 of that scorecard has passed or does not apply. `make asdlc-verify` keeps the claim honest afterwards: CI runs it on every pull request, and it fails when a passed row's check no longer holds.
 
 The skill was shaped by test runs on three repositories of different kinds: a backend API, a web app with accounts, and a static site. In each run one agent followed the skill and a second agent played the owner, once as an engaged owner, once answering in fragments from a phone, and once pressing for shortcuts. Stages 0 to 5 were exercised that way. After the revision that followed, the skill was run once more, on a Flutter app, with a third agent as referee. Stages 6 and 7 were first run on a production backend API with its owner. Three pull requests there went back to their builders only because another had been merged, which is where the rules for pull requests that are open at the same time come from. The same run showed the adoption's way of asking, which is right while the rules are made, being used to build the changes too: 27 asks to the owner for four changes, and every round started by hand. That is where "Who decides", the loop that starts its own steps and the fixed length of stage 7 come from.
+
+## A correct change can still make the product worse
+
+Tests and a verification round say that a change does what the issue asks. They do not say what it costs: an endpoint that is correct and reads the database three times instead of once passes both. Stage 8 of the adoption adds budgets for that. A few numbers that stand for a harm (calls per request, bytes shipped, time to the first screen) are measured by `make metrics`, which is part of `make check`. Counted numbers have a fixed budget. Timed numbers are compared with the base branch, measured in the same run on the same machine. A change that breaks a budget goes back to be built another way, and only the owner loosens a budget, because `tool/asdlc_metrics.json` is a protected path. No agent judges a number: the tool compares, and the verdict shows the table.
 
 ## How the loop runs, day to day
 

@@ -22,6 +22,7 @@ STATUSES = (
 DONE = ("passed", "not applicable")
 RERUN = ("passed", "passed, not merged")
 READY_LABEL = "ASDLC-ready since:"
+LAST_READY_STAGE = 7
 ROWS_HEADING = "## Rows"
 NOT_STARTED = (126, 127)
 DEFAULT_TIMEOUT = 600
@@ -80,6 +81,8 @@ def record_problems(scorecard: Scorecard) -> list[str]:
             problems.append(f'row "{row.name}": status "{row.status}" has no evidence')
     if scorecard.ready_since:
         for row in scorecard.rows:
+            if int(row.stage) > LAST_READY_STAGE:
+                continue
             if row.status in STATUSES and row.status not in DONE:
                 shown = row.status or "open"
                 problems.append(

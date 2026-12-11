@@ -5,6 +5,8 @@ The state of this repository against the ASDLC blueprint. A row passes only with
 Profile: 
 ASDLC-ready since: 
 
+The date covers the rows of stages 0 to 7. The rows of stage 8 are kept true by the same check once they pass, and do not hold the date back.
+
 ## Statuses
 
 | Status | Meaning |
@@ -55,8 +57,12 @@ ASDLC-ready since:
 | 6 | `AGENTS.md` says which decisions are the owner's | | |
 | 7 | Five changes merged, with the owner's acts and the tokens recorded | | |
 | 7 | Every correction is a check or an issue, and none is a hole in a stage 5 boundary | | |
+| 8 | The agreed metrics are measured by one command, each with a budget | | |
+| 8 | A change that breaks a budget fails the check | | |
+| 8 | The verdict shows the head's numbers beside the base's | | |
+| 8 | Loosening a budget waits for the owner | | |
 
-No row is left empty at the end: a row that does not apply is `not applicable` with the reason.
+No row of stages 0 to 7 is left empty at the end of stage 7, and none of stage 8 at the end of stage 8: a row that does not apply is `not applicable` with the reason.
 
 ## Known gaps
 

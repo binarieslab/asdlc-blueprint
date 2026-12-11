@@ -8,7 +8,7 @@ model: sonnet
 
 The owner reviews and merges every pull request and has no time to test each one. An agent that never saw the work being built uses the app built from each new head as a user would, CI runs the tests beside it, and the owner reads one verdict. `AGENTS.md`, "How a change is built and checked", has the whole flow.
 
-This is not a code review. Nobody reads the diff for findings: there is no diff audit and no list of style points. A finding is one thing only: the app doesn't do what the issue says, or something is visibly broken on the way there.
+This is not a code review. Nobody reads the diff for findings: there is no diff audit and no list of style points. A finding is one thing only: the app doesn't do what the issue says, something is visibly broken on the way there, or a number is outside its budget.
 
 This file has two parts: how a session runs a round, and what the agent does in the app.
 
@@ -34,6 +34,8 @@ Nobody starts a round by hand. `make due` lists a head as "round" when CI has pa
 
    CI still running: start the app check, then look again before the verdict. A gate that is still running then, or failed, is written into the verdict as it is. `owner-approval` is no gate: a change to a protected file waits for the owner's `lint-rules-approved` label, which the owner adds when reading the verdict. That goes under "For you to decide", and no agent adds the label.
 
+   **The budgets**, where the repository has `tool/asdlc_metrics.json`. In the head's worktree, run `make metrics-round BASE=origin/<base>`. It measures every metric on the head and on the base in the same run and prints a table, which goes into the verdict under "Numbers" as it is. A metric outside its budget is a finding from this change: the builder builds the change another way, and nobody loosens the budget. A metric that couldn't be measured is "couldn't check". You compare nothing yourself and judge no number: the tool does.
+
    `CONFLICTING` is a finding: git cannot merge the two, the builder merges `main` in, and the new head gets its round. A head that is behind `main` and merges is no finding and gets no check of its own: the required checks of `main` ask for CI and this verdict on the head that merges, and `main` is tested after every merge (`docs/architecture/github-workflows.md`, "When `main` moves under an open pull request").
 4. **The app check,** one `verifier` agent. Give it the pull request's number, the head commit, the base, the issue, the round's number and an evidence folder of its own, outside every checkout; from round 2 on, also which steps to do again (Later rounds, below). Nothing about how the work was built, and not the earlier verdicts.
 5. **Look at the evidence** before posting. Every step has a screenshot, and every FAIL says what was done, what was expected and what the app showed. Open the screenshots of the FAILs. A FAIL that its screenshot doesn't show goes back to the agent, or becomes "couldn't check".
@@ -44,7 +46,7 @@ Nobody starts a round by hand. `make due` lists a head as "round" when CI has pa
    gh api repos/{{GITHUB_OWNER}}/{{REPO}}/statuses/<sha> -f state=success -f context=agent-verdict -f description="Every step passed in the app" -f target_url=<comment url>
    ```
 
-   `success` only when every gate is green on that head and every step passed, or passed in an earlier round and is not done again (Later rounds, below). A FAIL: `failure`, described as "N of M steps failed: see the verdict". A step that couldn't be checked, or a gate that failed or still runs: `failure`, described as "Couldn't check: <what, in a few words>". The description stays under 140 characters.
+   `success` only when every gate is green on that head, no metric is outside its budget and every step passed, or passed in an earlier round and is not done again (Later rounds, below). A FAIL: `failure`, described as "N of M steps failed: see the verdict". A broken budget: `failure`, described as "A budget is broken: <the metric>". A step that couldn't be checked, or a gate that failed or still runs: `failure`, described as "Couldn't check: <what, in a few words>". The description stays under 140 characters.
 8. **Who goes next.** A FAIL goes back through the comment, which says what was done, what was expected and what the app showed: where the builder's session is known, send it the comment's link. Whoever fixes it does so on the branch, with a test where the cause is logic, and the new head gets a fresh round. A finding too big for the pull request becomes a new issue, linked from the verdict. After the third round the findings go to the owner instead, under "For you to decide".
 
 ### Later rounds
@@ -92,6 +94,9 @@ One comment, in plain English: short sentences, no attribution.
 ### Gates
 - `lint`, `build_and_test`, `docs-updated`, `owner-approval` on `<sha7>`: <passed | which failed or still runs>.
 - GitHub: <the head merges with `main` | conflict: the builder merges `main` in>.
+
+### Numbers
+<the table that `make metrics-round` printed: each metric on the base and on the head, its budget and the result>
 
 ### Steps
 | # | A user does | Should see | Role | Result | Screenshot |
