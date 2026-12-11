@@ -37,6 +37,7 @@ labels: enhancement
 - Data: what is stored, cached or migrated, and for how long.
 - Analytics events and their properties.
 - Platforms: where this ships, and any deliberate difference.
+- Performance and budget: which numbers in `tool/asdlc_metrics.json` this may move, how fast it has to be, and what it may cost at most.
 
 ## Acceptance criteria
 

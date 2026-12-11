@@ -82,6 +82,14 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn('row "Rollback" is waiting for owner', problems[0])
 
+    def test_ready_is_not_held_back_by_a_stage_after_the_seventh(self):
+        rows = [("7", "Five changes", "`passed`", "changes.md"), ("8", "Budgets", "", "")]
+        self.assertEqual(self.problems(rows, ready="2026-12-01"), [])
+
+    def test_a_stage_after_the_seventh_still_needs_evidence(self):
+        rows = [("7", "Five changes", "`passed`", "changes.md"), ("8", "Budgets", "`passed`", "")]
+        self.assertIn("has no evidence", self.problems(rows, ready="2026-12-01")[0])
+
     def test_ready_with_an_open_row_is_reported(self):
         problems = self.problems([("2", "Comments", "", "")], ready="2026-12-01")
         self.assertIn('row "Comments" is open', problems[0])
@@ -184,6 +192,13 @@ class RunTests(unittest.TestCase):
         code, output = run_tool(self.directory, [("1", "One command", "`passed`", "make check")])
         self.assertEqual(code, 1)
         self.assertIn("not valid JSON", output)
+
+    def test_a_passed_row_after_the_seventh_stage_is_checked_like_any_other(self):
+        checks = [{"row": "Budgets", "run": "exit 1", "expect": "pass"}]
+        rows = [("7", "Five changes", "`passed`", "changes.md"), ("8", "Budgets", "`passed`", "make metrics")]
+        code, output = run_tool(self.directory, rows, checks, ready="2026-12-01")
+        self.assertEqual(code, 1)
+        self.assertIn("its check no longer holds", output)
 
     def test_ready_fails_when_a_check_no_longer_holds(self):
         checks = [{"row": "Comments", "run": "exit 0", "expect": "fail"}]

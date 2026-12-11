@@ -84,7 +84,7 @@ make asdlc-verify
 It fails when:
 
 - a row has a status the scorecard does not know, or a status without evidence;
-- the scorecard says "ASDLC-ready since" a date while a row is neither `passed` nor `not applicable`;
+- the scorecard says "ASDLC-ready since" a date while a row of stages 0 to 7 is neither `passed` nor `not applicable`;
 - a row is `passed` and the check behind it no longer holds.
 
 The checks behind the rows are listed in `tool/asdlc_checks.json`. Each names a scorecard row by its exact text, a command, and whether that command is expected to `pass` or to `fail`:
@@ -101,6 +101,62 @@ The checks behind the rows are listed in `tool/asdlc_checks.json`. Each names a 
 A check with `"expect": "fail"` is a probe: it breaks the rule on purpose and passes only if the guard catches it. `tool/probes/comment_ban.sh` is the one to copy. A probe plants its violation in a temporary directory, or removes it again with a `trap`, so the working tree is never left changed. `contains` names text the output must show, so a probe that fails for another reason does not count; a command that cannot be started never counts. A check runs only once its row is `passed` or `passed, not merged`, so it can be written before the row passes. `timeout` sets a limit in seconds; the default is 600.
 
 The tool is `tool/asdlc_verify.py`, a Python script with no dependencies and its own tests in `tool/tests/`. It and `tool/asdlc_checks.json` are protected like the lint rules. Run it through `make`, as the hook blocks calling a script in `tool/` directly. Not every row can have a check: a rollback that was performed, or a merge GitHub refused, stays evidence the owner looked at. And the tool cannot tell an honest edit of the scorecard from one made to get past it, so a pull request that changes a status or the ready date gets the owner's look.
+
+## Performance and budget
+
+A change can do what its issue says and still leave the product slower or costlier. `make metrics` holds that, and `make check` runs it:
+
+```bash
+make metrics
+```
+
+The metrics are listed in `tool/asdlc_metrics.json`, and there are two kinds. **Performance** is what a user waits for, measured in time. **Budget** is what the product spends, counted. Each metric names its kind, the harm it stands for, a command that prints its number as the last line, and what the number may be:
+
+```json
+{
+  "name": "Time to answer GET /orders, warm",
+  "kind": "performance",
+  "harm": "A member waits for the list on every open of the app",
+  "measure": "sh tool/measures/time.sh GET /orders",
+  "unit": "ms",
+  "base": {"percent": 15, "at_least": 20},
+  "runs": 7,
+  "where": "round"
+}
+```
+
+```json
+{
+  "name": "Calls to the database on GET /orders",
+  "kind": "budget",
+  "harm": "Every call adds latency and is billed",
+  "measure": "sh tool/measures/calls.sh GET /orders",
+  "unit": "calls",
+  "limit": 2
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `performance` or `budget`. |
+| `base` | `{"percent": 15, "at_least": 20}`: the head may be worse than the base by 15 percent or by 20 units, whichever is more. For a time, which belongs to the machine and the minute that measured it. |
+| `limit` | A fixed number. For a count, which is the same on every run; or a ceiling for a time, beside its `base`. |
+| `better` | `lower` (the default) or `higher`. |
+| `runs` | How often each side is measured; the medians are compared. The default is 1. |
+| `where` | `gate` (the default) runs in `make metrics`; `round` runs only in the verification round. |
+| `timeout` | Seconds for one measurement; the default is 600. |
+
+A metric has a `base`, a `limit`, or both. The base is measured only when one is given, which the verification round does:
+
+```bash
+make metrics-round BASE=origin/main
+```
+
+That checks out the base beside the head, runs each measure in both, the base first and the head after it for every run, and prints one table with both numbers. The measure is the head's command in both trees, with `ASDLC_METRICS_SIDE` set to `head` or `base`, and `ASDLC_METRICS_HEAD` and `ASDLC_METRICS_BASE` naming both trees. A performance measure that has to run both sides at the same time, turn by turn, starts both on its first call, keeps what it measured, and prints the number of the side it was asked for. A metric that the base cannot measure, because the change adds it, shows "no base" and is held by its limit alone. A measure that fails or prints no number is never a pass.
+
+A performance metric has to be steady before it is trusted: `make metrics-round BASE=HEAD` measures the head against itself, and passes every time when the runs and the tolerance fit the machine. When it does not, the measurement is changed (a warm-up, more runs, a whole flow instead of one request), not dropped.
+
+When a number is under its limit the tool says so as "room to tighten". Tightening and loosening are both changes to `tool/asdlc_metrics.json`, which is protected like the lint rules: a change that makes a number worse is built another way, and only the owner decides that a limit or a tolerance moves. The tool is `tool/asdlc_metrics.py`, a Python script with no dependencies and its own tests in `tool/tests/`.
 
 ## Who may change the lint rules
 

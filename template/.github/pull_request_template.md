@@ -27,6 +27,7 @@ _Each file under a protected path that this changes, and why; "None" otherwise. 
 ## Checklist
 
 - [ ] `make lint` and `make test` pass
+- [ ] `make metrics` passes, and no limit or tolerance is loosened (or it is listed under "Protected files")
 - [ ] Tests written from the acceptance criteria before the implementation, citing their requirement IDs
 - [ ] Logic changed: the matching file in `docs/` updated (or no logic change; label the PR `docs-not-needed` and say why)
 - [ ] Behavior changed: the feature-map spec and its platform status updated (or not a behavior change)

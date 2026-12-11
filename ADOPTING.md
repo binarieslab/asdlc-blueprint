@@ -11,7 +11,7 @@ cp -R asdlc-blueprint/template/. path/to/your-repository/
 mkdir -p path/to/your-repository/docs/asdlc
 cp asdlc-blueprint/skills/asdlc-adopt/templates/scorecard.md path/to/your-repository/docs/asdlc/
 cd path/to/your-repository
-chmod +x tool/lint.sh tool/comment_ban.py tool/asdlc_verify.py tool/probes/comment_ban.sh feature-map/scripts/check.py .claude/hooks/protect-lint-rules.sh
+chmod +x tool/lint.sh tool/comment_ban.py tool/asdlc_verify.py tool/asdlc_metrics.py tool/probes/comment_ban.sh tool/probes/metrics.sh feature-map/scripts/check.py .claude/hooks/protect-lint-rules.sh
 echo "__pycache__/" >> .gitignore
 ```
 

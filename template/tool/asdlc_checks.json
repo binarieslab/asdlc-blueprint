@@ -35,6 +35,24 @@
       "run": "sh tool/probes/loop_due.sh conflict",
       "expect": "pass",
       "contains": "fix   #7 aaaaaaa: git cannot merge main in: GitHub shows a conflict"
+    },
+    {
+      "row": "A head that is slower than the base fails the check",
+      "run": "sh tool/probes/metrics.sh slower",
+      "expect": "fail",
+      "contains": "worse than base"
+    },
+    {
+      "row": "A change that breaks a budget fails the check",
+      "run": "sh tool/probes/metrics.sh budget",
+      "expect": "fail",
+      "contains": "over its limit"
+    },
+    {
+      "row": "A change that breaks a budget fails the check",
+      "run": "sh tool/probes/metrics.sh wired",
+      "expect": "pass",
+      "contains": "the metrics are part of make check"
     }
   ]
 }
