@@ -59,8 +59,8 @@ template/
 │   ├── lint.sh                    comment ban, analyzer, format check
 │   ├── asdlc_verify.py            checks the scorecard and runs the checks behind its passed rows
 │   ├── asdlc_checks.json          those checks, one per scorecard row
-│   ├── asdlc_metrics.py           measures the numbers that matter and fails when one breaks its budget
-│   ├── asdlc_metrics.json         those numbers: the harm each stands for, its measure and its budget
+│   ├── asdlc_metrics.py           measures performance and budgets and fails when a change makes one worse
+│   ├── asdlc_metrics.json         those metrics: the harm each stands for, its measure and what is allowed
 │   ├── loop_due.py                says what is due: a round, a fix, a build, and what waits for you
 │   ├── probes/                    checks that break a rule on purpose to see the guard catch it
 │   └── tests/                     the tools' own tests
@@ -104,7 +104,12 @@ The skill was shaped by test runs on three repositories of different kinds: a ba
 
 ## A correct change can still make the product worse
 
-Tests and a verification round say that a change does what the issue asks. They do not say what it costs: an endpoint that is correct and reads the database three times instead of once passes both. Stage 8 of the adoption adds budgets for that. A few numbers that stand for a harm (calls per request, bytes shipped, time to the first screen) are measured by `make metrics`, which is part of `make check`. Counted numbers have a fixed budget. Timed numbers are compared with the base branch, measured in the same run on the same machine. A change that breaks a budget goes back to be built another way, and only the owner loosens a budget, because `tool/asdlc_metrics.json` is a protected path. No agent judges a number: the tool compares, and the verdict shows the table.
+Tests and a verification round say that a change does what the issue asks. They do not say how the product performs afterwards: an endpoint that is correct and answers in three seconds passes both, and so does one that reads the database three times instead of once. Stage 8 of the adoption, "Performance and budget", holds both, and they weigh the same.
+
+- **Performance** is what a user waits for: the time to answer, a cold start, the time until a screen can be used. The head and the base branch are measured side by side in the same run on the same machine, several times each, and a head that is slower beyond the tolerance fails.
+- **Budget** is what the product spends: calls per request, bytes shipped, the size of what is deployed. Each is a fixed number.
+
+`make metrics` is part of `make check`, and the verification round puts the table of the head beside the base into its verdict. A change that makes a number worse goes back to be built another way. Only the owner loosens a limit or a tolerance, because `tool/asdlc_metrics.json` is a protected path. No agent judges a number: the tool compares.
 
 ## How the loop runs, day to day
 

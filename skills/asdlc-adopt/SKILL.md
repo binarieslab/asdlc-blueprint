@@ -28,7 +28,7 @@ Six consequences shape every stage:
 - **Changes run side by side.** A loop in which every merge stops all other work is slow, however good each change is. A check says which open pull requests a merge touches. Only those are looked at again, by a verification round on the merge, and a builder gets a pull request back only when git cannot merge the two or a check fails on the merge. No boundary of stage 5 moves for this.
 - **The owner's attention is the scarcest part.** While the rules are being made, the owner decides everything: that is the adoption. Once they are made, an agent that asks what the rules already answer only slows the work down. So the repository gets a written line between the owner's decisions and an agent's (stage 6), the loop starts its own steps (stage 3), and the owner is left with what only an owner can do: say what to build, answer the questions on that line, approve a change to a protected path, read the verdict and merge.
 
-Three further foundations matter for anyone who ships software to users: release safety (stage 4), a safety boundary around the agents (stage 5), and a rule for what is worth building (stage 6). One more holds what none of these do: a change that is correct and leaves the product slower, heavier or costlier (stage 8).
+Three further foundations matter for anyone who ships software to users: release safety (stage 4), a safety boundary around the agents (stage 5), and a rule for what is worth building (stage 6). One more holds what none of these do: a change that is correct and leaves the product slower or costlier (stage 8).
 
 **The adoption is interactive. The development it prepares is not.** Stages 0 to 6 are worked through with the owner, ask by ask. The changes of stage 7, and every change after it, are built by the repository's own rules, with no session of this skill between the owner and the work.
 
@@ -168,12 +168,12 @@ A repository of any profile may also publish something other software loads: a s
 | 5 | What an agent can never do, made impossible | [stages/5-safety-boundary.md](stages/5-safety-boundary.md) |
 | 6 | `AGENTS.md` with its line between the owner's decisions and an agent's, the docs, the feature map and the issue forms, kept small | [stages/6-the-small-written-contract.md](stages/6-the-small-written-contract.md) |
 | 7 | Five real changes through the loop, with their numbers | [stages/7-prove-the-loop.md](stages/7-prove-the-loop.md) |
-| 8 | The numbers that matter, each with a budget that a change cannot break | [stages/8-budgets-on-the-outcome.md](stages/8-budgets-on-the-outcome.md) |
+| 8 | Performance and budget: how fast the product is and what it spends, measured, and a change cannot make either worse | [stages/8-performance-and-budget.md](stages/8-performance-and-budget.md) |
 
 The scorecard and the decision record start from [templates/scorecard.md](templates/scorecard.md) and [templates/decisions.md](templates/decisions.md). The scorecard template defines the row statuses used above.
 
 ## After stage 7
 
-A repository whose rows of stages 0 to 7 pass is ASDLC-ready: a change that is wrong does not merge unseen. Stage 8 follows when the owner asks for it, and holds what the first seven do not: a change that is correct and makes the product slower, heavier or costlier. It is a stage like the others, and an adoption that was closed before it existed resumes at it. After it the adoption is over. This skill builds no changes: the loop does. What the loop gets wrong afterwards is a correction, and a correction is an issue labelled `asdlc` that the loop builds like any other. Use the skill again only to resume an adoption that stopped, or when `make asdlc-verify` fails and nobody knows why.
+A repository whose rows of stages 0 to 7 pass is ASDLC-ready: a change that is wrong does not merge unseen. Stage 8 follows when the owner asks for it, and holds what the first seven do not: a change that is correct and makes the product slower or costlier. It is a stage like the others, and an adoption that was closed before it existed resumes at it. After it the adoption is over. This skill builds no changes: the loop does. What the loop gets wrong afterwards is a correction, and a correction is an issue labelled `asdlc` that the loop builds like any other. Use the skill again only to resume an adoption that stopped, or when `make asdlc-verify` fails and nobody knows why.
 
 The stage 7 numbers say what to improve next. If the owner's acts are mostly answers to questions, the "Who decides" list is too long or the issues are too thin. If they are mostly reading and correcting changes, more checks pay first.

@@ -17,7 +17,7 @@ COUNTER = 'n=$(cat n 2>/dev/null || echo 0); n=$((n + 1)); echo $n > n; cat "val
 
 
 def metric(**changes) -> dict:
-    entry = {"name": "Calls per request", "harm": "Every call is paid for", "measure": "cat value", "unit": "calls"}
+    entry = {"name": "Calls per request", "kind": "budget", "harm": "Every call is paid for", "measure": "cat value", "unit": "calls"}
     entry.update(changes)
     return entry
 
@@ -69,28 +69,29 @@ class RecordTests(Case):
         self.assertIn("no metric is listed", output)
 
     def test_a_metric_without_its_harm_is_reported(self):
-        code, output, _ = self.run_tool([metric(harm="", budget=1)])
+        code, output, _ = self.run_tool([metric(harm="", limit=1)])
         self.assertEqual(code, 1)
         self.assertIn('the "harm" it stands for', output)
 
     def test_a_metric_without_a_budget_or_a_tolerance_is_reported(self):
         code, output, _ = self.run_tool([metric()])
         self.assertEqual(code, 1)
-        self.assertIn('needs a "budget", a "base" tolerance, or both', output)
+        self.assertIn('needs a "limit", a "base" tolerance, or both', output)
 
     def test_a_metric_named_twice_is_reported(self):
         self.value(self.head, "1")
-        code, output, _ = self.run_tool([metric(budget=1), metric(budget=2)])
+        code, output, _ = self.run_tool([metric(limit=1), metric(limit=2)])
         self.assertEqual(code, 1)
         self.assertIn("appears twice", output)
 
     def test_malformed_fields_are_reported(self):
         cases = [
-            (metric(budget="3"), '"budget" must be a number'),
-            (metric(budget=True), '"budget" must be a number'),
-            (metric(budget=1, better="faster"), '"better" must be'),
-            (metric(budget=1, where="nightly"), '"where" must be'),
-            (metric(budget=1, runs=0), '"runs" must be'),
+            (metric(limit="3"), '"limit" must be a number'),
+            (metric(limit=True), '"limit" must be a number'),
+            (metric(limit=1, better="faster"), '"better" must be'),
+            (metric(limit=1, kind="speed"), '"kind" must be'),
+            (metric(limit=1, where="nightly"), '"where" must be'),
+            (metric(limit=1, runs=0), '"runs" must be'),
             (metric(base={"percent": -1}), '"base" needs a "percent"'),
             (metric(base={"percent": 5, "at_least": -2}), '"at_least" must be'),
         ]
@@ -103,60 +104,60 @@ class RecordTests(Case):
 class BudgetTests(Case):
     def test_a_number_at_its_budget_passes(self):
         self.value(self.head, "3")
-        code, output, _ = self.run_tool([metric(budget=3)])
+        code, output, _ = self.run_tool([metric(limit=3)])
         self.assertEqual(code, 0)
-        self.assertIn("| Calls per request | - | 3 calls | at most 3 calls | within |", output)
+        self.assertIn("| Calls per request | budget | - | 3 calls | at most 3 calls | within |", output)
 
     def test_a_number_over_its_budget_fails(self):
         self.value(self.head, "4")
-        code, output, errors = self.run_tool([metric(budget=3)])
+        code, output, errors = self.run_tool([metric(limit=3)])
         self.assertEqual(code, 1)
-        self.assertIn("**over budget**", output)
-        self.assertIn("never raise a budget", errors)
+        self.assertIn("**over its limit**", output)
+        self.assertIn("never loosen a limit", errors)
 
     def test_higher_is_better_fails_below_its_budget(self):
         self.value(self.head, "89.5")
-        code, output, _ = self.run_tool([metric(name="Score", unit="", better="higher", budget=90)])
+        code, output, _ = self.run_tool([metric(name="Score", unit="", better="higher", limit=90)])
         self.assertEqual(code, 1)
-        self.assertIn("| Score | - | 89.5 | at least 90 | **over budget** |", output)
+        self.assertIn("| Score | budget | - | 89.5 | at least 90 | **over its limit** |", output)
 
     def test_room_under_a_budget_is_said(self):
         self.value(self.head, "2")
-        code, _, errors = self.run_tool([metric(budget=3)])
+        code, _, errors = self.run_tool([metric(limit=3)])
         self.assertEqual(code, 0)
-        self.assertIn('room to tighten: "Calls per request" is at 2 calls with a budget of 3 calls', errors)
+        self.assertIn('room to tighten: "Calls per request" is at 2 calls with a limit of 3 calls', errors)
 
     def test_only_the_last_line_is_the_number(self):
-        code, output, _ = self.run_tool([metric(measure="echo building; echo 2", budget=3)])
+        code, output, _ = self.run_tool([metric(measure="echo building; echo 2", limit=3)])
         self.assertEqual(code, 0)
         self.assertIn("| 2 calls |", output)
 
 
 class MeasureTests(Case):
     def test_a_measure_that_fails_is_not_a_pass(self):
-        code, output, _ = self.run_tool([metric(measure="exit 3", budget=3)])
+        code, output, _ = self.run_tool([metric(measure="exit 3", limit=3)])
         self.assertEqual(code, 1)
         self.assertIn("**couldn't measure**: the measure exited 3", output)
 
     def test_a_measure_that_prints_no_number_is_not_a_pass(self):
-        code, output, _ = self.run_tool([metric(measure="echo fast", budget=3)])
+        code, output, _ = self.run_tool([metric(measure="echo fast", limit=3)])
         self.assertEqual(code, 1)
         self.assertIn("is not a number", output)
 
     def test_a_measure_that_prints_nothing_is_not_a_pass(self):
-        code, output, _ = self.run_tool([metric(measure="true", budget=3)])
+        code, output, _ = self.run_tool([metric(measure="true", limit=3)])
         self.assertEqual(code, 1)
         self.assertIn("printed nothing", output)
 
     def test_a_measure_that_runs_too_long_is_not_a_pass(self):
-        code, output, _ = self.run_tool([metric(measure="sleep 5; echo 1", budget=3, timeout=1)])
+        code, output, _ = self.run_tool([metric(measure="sleep 5; echo 1", limit=3, timeout=1)])
         self.assertEqual(code, 1)
         self.assertIn("did not finish in time", output)
 
     def test_the_median_of_the_runs_counts(self):
         for name, text in (("value1", "1"), ("value2", "100"), ("value3", "3")):
             self.value(self.head, text, name)
-        code, output, _ = self.run_tool([metric(measure=COUNTER, budget=3, runs=3)])
+        code, output, _ = self.run_tool([metric(measure=COUNTER, limit=3, runs=3)])
         self.assertEqual(code, 0)
         self.assertIn("| 3 calls |", output)
 
@@ -174,7 +175,7 @@ class BaseTests(Case):
         self.value(self.head, "110")
         code, output, _ = self.against_base([metric(unit="ms", base={"percent": 10})])
         self.assertEqual(code, 0)
-        self.assertIn("| Calls per request | 100 ms | 110 ms | within 10 % of base | within |", output)
+        self.assertIn("| Calls per request | budget | 100 ms | 110 ms | within 10 % of base | within |", output)
 
     def test_a_head_worse_than_the_tolerance_fails(self):
         self.value(self.base, "100")
@@ -210,13 +211,13 @@ class BaseTests(Case):
     def test_the_budget_still_holds_beside_the_base(self):
         self.value(self.base, "5")
         self.value(self.head, "5")
-        code, output, _ = self.against_base([metric(budget=4, base={"percent": 10})])
+        code, output, _ = self.against_base([metric(limit=4, base={"percent": 10})])
         self.assertEqual(code, 1)
-        self.assertIn("**over budget**", output)
+        self.assertIn("**over its limit**", output)
 
     def test_a_metric_the_base_cannot_measure_is_held_by_its_budget_alone(self):
         self.value(self.head, "3")
-        code, output, _ = self.against_base([metric(budget=3, base={"percent": 10})])
+        code, output, _ = self.against_base([metric(limit=3, base={"percent": 10})])
         self.assertEqual(code, 0)
         self.assertIn("| no base | 3 calls |", output)
 
@@ -239,8 +240,8 @@ class BaseTests(Case):
 class PlaceTests(Case):
     def metrics(self) -> list[dict]:
         return [
-            metric(budget=3),
-            metric(name="Warm time", measure="echo 50", unit="ms", where="round", budget=40),
+            metric(limit=3),
+            metric(name="Warm time", kind="performance", measure="echo 50", unit="ms", where="round", limit=40),
         ]
 
     def test_the_gate_leaves_the_rounds_metrics_out(self):
@@ -254,7 +255,7 @@ class PlaceTests(Case):
         self.value(self.head, "3")
         code, output, _ = self.run_tool(self.metrics(), ["--round"])
         self.assertEqual(code, 1)
-        self.assertIn("| Warm time | - | 50 ms | at most 40 ms | **over budget** |", output)
+        self.assertIn("| Warm time | performance | - | 50 ms | at most 40 ms | **over its limit** |", output)
 
 
 class GitBaseTests(Case):
@@ -284,7 +285,7 @@ class GitBaseTests(Case):
     def test_a_base_that_cannot_be_checked_out_is_not_a_pass(self):
         self.git("init", "-q")
         self.value(self.head, "1")
-        code, output, _ = self.run_tool([metric(budget=3)], ["--base", "no-such-reference"])
+        code, output, _ = self.run_tool([metric(limit=3)], ["--base", "no-such-reference"])
         self.assertEqual(code, 1)
         self.assertIn("could not check out the base", output)
 

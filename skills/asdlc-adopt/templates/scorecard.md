@@ -57,10 +57,11 @@ The date covers the rows of stages 0 to 7. The rows of stage 8 are kept true by 
 | 6 | `AGENTS.md` says which decisions are the owner's | | |
 | 7 | Five changes merged, with the owner's acts and the tokens recorded | | |
 | 7 | Every correction is a check or an issue, and none is a hole in a stage 5 boundary | | |
-| 8 | The agreed metrics are measured by one command, each with a budget | | |
+| 8 | The performance metrics are steady: the base against itself passes five times of five | | |
+| 8 | A head that is slower than the base fails the check | | |
 | 8 | A change that breaks a budget fails the check | | |
 | 8 | The verdict shows the head's numbers beside the base's | | |
-| 8 | Loosening a budget waits for the owner | | |
+| 8 | Loosening a limit or a tolerance waits for the owner | | |
 
 No row of stages 0 to 7 is left empty at the end of stage 7, and none of stage 8 at the end of stage 8: a row that does not apply is `not applicable` with the reason.
 

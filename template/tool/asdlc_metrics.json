@@ -2,10 +2,11 @@
   "metrics": [
     {
       "name": "Lines of AGENTS.md",
+      "kind": "budget",
       "harm": "A contract that grows is read less, and every session pays for it in tokens",
       "measure": "wc -l < AGENTS.md",
       "unit": "lines",
-      "budget": 120
+      "limit": 120
     }
   ]
 }

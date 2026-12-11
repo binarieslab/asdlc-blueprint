@@ -11,13 +11,13 @@ test: feature-map ## Feature map check, then the tests and the lint tool's own t
 	python3 -m unittest discover -s tool/tests
 	{{TEST_COMMAND}}
 
-metrics: ## Measures the repository's metrics and fails when one breaks its budget (docs/architecture/code-style-and-lint.md)
+metrics: ## Measures performance and budgets and fails when a number is outside what is allowed (docs/architecture/code-style-and-lint.md)
 	python3 tool/asdlc_metrics.py
 
 metrics-round: ## In a verification round: every metric, the head beside the base, as in make metrics-round BASE=origin/main
 	@python3 tool/asdlc_metrics.py --round $(if $(BASE),--base $(BASE))
 
-check: lint test metrics ## The Gate in one command: lint, then test, then the budgets
+check: lint test metrics ## The Gate in one command: lint, then test, then performance and budgets
 
 due: ## Says what is due on the open pull requests and issues: a verification round, a fix, a build, and what waits for the owner (docs/architecture/github-workflows.md)
 	@python3 tool/loop_due.py {{CI_JOBS}} $(if $(PR),--pr $(PR))

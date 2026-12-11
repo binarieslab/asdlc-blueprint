@@ -17,9 +17,10 @@ from pathlib import Path
 
 DEFAULT_TIMEOUT = 600
 PLACES = ("gate", "round")
+KINDS = ("performance", "budget")
 DIRECTIONS = ("lower", "higher")
 WITHIN = "within"
-OVER_BUDGET = "over budget"
+OVER_LIMIT = "over its limit"
 WORSE_THAN_BASE = "worse than base"
 NOT_MEASURED = "couldn't measure"
 SIDE_VARIABLE = "ASDLC_METRICS_SIDE"
@@ -28,11 +29,12 @@ SIDE_VARIABLE = "ASDLC_METRICS_SIDE"
 @dataclass(frozen=True)
 class Metric:
     name: str
+    kind: str
     harm: str
     measure: str
     unit: str
     better: str
-    budget: float | None
+    limit: float | None
     percent: float | None
     at_least: float
     runs: int
@@ -68,15 +70,18 @@ def parse_metric(entry: object) -> tuple[Metric | None, str]:
     for key in ("name", "harm", "measure"):
         if not _text(entry.get(key)):
             return None, 'needs a "name", the "harm" it stands for and a "measure" command'
+    kind = entry.get("kind")
+    if kind not in KINDS:
+        return None, '"kind" must be "performance" or "budget"'
     better = entry.get("better", "lower")
     if better not in DIRECTIONS:
         return None, '"better" must be "lower" or "higher"'
     where = entry.get("where", "gate")
     if where not in PLACES:
         return None, '"where" must be "gate" or "round"'
-    budget = entry.get("budget")
-    if budget is not None and not _number(budget):
-        return None, '"budget" must be a number'
+    limit = entry.get("limit")
+    if limit is not None and not _number(limit):
+        return None, '"limit" must be a number'
     base = entry.get("base")
     percent = None
     at_least = 0.0
@@ -88,8 +93,8 @@ def parse_metric(entry: object) -> tuple[Metric | None, str]:
             if not _number(base["at_least"]) or base["at_least"] < 0:
                 return None, '"at_least" must be a number of zero or more'
             at_least = float(base["at_least"])
-    if budget is None and percent is None:
-        return None, 'needs a "budget", a "base" tolerance, or both'
+    if limit is None and percent is None:
+        return None, 'needs a "limit", a "base" tolerance, or both'
     unit = entry.get("unit", "")
     if not isinstance(unit, str):
         return None, '"unit" must be text'
@@ -101,11 +106,12 @@ def parse_metric(entry: object) -> tuple[Metric | None, str]:
         return None, '"timeout" must be a number of seconds above zero'
     metric = Metric(
         entry["name"].strip(),
+        kind,
         entry["harm"].strip(),
         entry["measure"],
         unit.strip(),
         better,
-        None if budget is None else float(budget),
+        None if limit is None else float(limit),
         percent,
         at_least,
         runs,
@@ -117,7 +123,7 @@ def parse_metric(entry: object) -> tuple[Metric | None, str]:
 
 def read_metrics(path: Path) -> tuple[list[Metric], list[str]]:
     if not path.exists():
-        return [], [f"{path}: not found; the budgets are created in stage 8 of the adoption"]
+        return [], [f"{path}: not found; the metrics are agreed in stage 8 of the adoption"]
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
@@ -200,9 +206,9 @@ def allowed_from_base(metric: Metric, base: float) -> float:
 
 def judge(metric: Metric, head: float, base: float | None) -> str:
     lower = metric.better == "lower"
-    if metric.budget is not None:
-        if (lower and head > metric.budget) or (not lower and head < metric.budget):
-            return OVER_BUDGET
+    if metric.limit is not None:
+        if (lower and head > metric.limit) or (not lower and head < metric.limit):
+            return OVER_LIMIT
     if metric.percent is not None and base is not None:
         worse_by = head - base if lower else base - head
         if worse_by > allowed_from_base(metric, base):
@@ -218,11 +224,11 @@ def with_unit(value: float, unit: str) -> str:
     return f"{shown(value)} {unit}".strip()
 
 
-def budget_text(metric: Metric) -> str:
+def allowed_text(metric: Metric) -> str:
     parts: list[str] = []
-    if metric.budget is not None:
+    if metric.limit is not None:
         word = "at most" if metric.better == "lower" else "at least"
-        parts.append(f"{word} {with_unit(metric.budget, metric.unit)}")
+        parts.append(f"{word} {with_unit(metric.limit, metric.unit)}")
     if metric.percent is not None:
         text = f"within {shown(metric.percent)} %"
         if metric.at_least:
@@ -240,14 +246,15 @@ def base_text(outcome: Outcome) -> str:
 
 
 def table(outcomes: list[Outcome]) -> str:
-    lines = ["| Metric | Base | Head | Budget | Result |", "| --- | --- | --- | --- | --- |"]
+    lines = ["| Metric | Kind | Base | Head | Allowed | Result |", "| --- | --- | --- | --- | --- | --- |"]
     for outcome in outcomes:
         head = "-" if outcome.head is None else with_unit(outcome.head, outcome.metric.unit)
         result = outcome.result if outcome.result == WITHIN else f"**{outcome.result}**"
         if outcome.detail:
             result += f": {outcome.detail}"
         lines.append(
-            f"| {outcome.metric.name} | {base_text(outcome)} | {head} | {budget_text(outcome.metric)} | {result} |"
+            f"| {outcome.metric.name} | {outcome.metric.kind} | {base_text(outcome)} | {head} | "
+            f"{allowed_text(outcome.metric)} | {result} |"
         )
     return "\n".join(lines)
 
@@ -256,13 +263,13 @@ def room(outcomes: list[Outcome]) -> list[str]:
     notes: list[str] = []
     for outcome in outcomes:
         metric = outcome.metric
-        if outcome.result != WITHIN or metric.budget is None or outcome.head is None:
+        if outcome.result != WITHIN or metric.limit is None or outcome.head is None:
             continue
         lower = metric.better == "lower"
-        if (lower and outcome.head < metric.budget) or (not lower and outcome.head > metric.budget):
+        if (lower and outcome.head < metric.limit) or (not lower and outcome.head > metric.limit):
             notes.append(
                 f'"{metric.name}" is at {with_unit(outcome.head, metric.unit)} '
-                f"with a budget of {with_unit(metric.budget, metric.unit)}"
+                f"with a limit of {with_unit(metric.limit, metric.unit)}"
             )
     return notes
 
@@ -305,7 +312,7 @@ def run(metrics: list[Metric], head: Path, base: Path | None) -> list[Outcome]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Measures the repository's metrics and fails when one breaks its budget."
+        description="Measures the repository's performance and budgets and fails when a number is outside what is allowed."
     )
     parser.add_argument("--metrics", default="tool/asdlc_metrics.json")
     parser.add_argument("--root", default=".", help="the head's tree, where the measures run")
@@ -335,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     print(table(outcomes))
     broken = [outcome for outcome in outcomes if outcome.result != WITHIN]
     skipped = len(metrics) - len(chosen)
-    summary = f"{len(outcomes)} metric(s) measured, {len(broken)} outside their budget"
+    summary = f"{len(outcomes)} metric(s) measured, {len(broken)} outside what is allowed"
     if skipped:
         summary += f", {skipped} kept for the verification round"
     print(summary, file=sys.stderr)
@@ -343,8 +350,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"room to tighten: {note}", file=sys.stderr)
     if broken:
         print(
-            "A budget is broken. Build the change another way; never raise a budget or a tolerance to make this "
-            "pass. Only the owner loosens one.",
+            "A number is outside what is allowed. Build the change another way; never loosen a limit or a tolerance "
+            "to make this pass. Only the owner does.",
             file=sys.stderr,
         )
         return 1
