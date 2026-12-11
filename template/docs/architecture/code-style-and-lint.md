@@ -152,7 +152,7 @@ A metric has a `base`, a `limit`, or both. The base is measured only when one is
 make metrics-round BASE=origin/main
 ```
 
-That checks out the base beside the head, runs each measure in both, the base first and the head after it for every run, and prints one table with both numbers. The measure is the head's command in both trees, with `ASDLC_METRICS_SIDE` set to `head` or `base`. A metric that the base cannot measure, because the change adds it, shows "no base" and is held by its limit alone. A measure that fails or prints no number is never a pass.
+That checks out the base beside the head, runs each measure in both, the base first and the head after it for every run, and prints one table with both numbers. The measure is the head's command in both trees, with `ASDLC_METRICS_SIDE` set to `head` or `base`, and `ASDLC_METRICS_HEAD` and `ASDLC_METRICS_BASE` naming both trees. A performance measure that has to run both sides at the same time, turn by turn, starts both on its first call, keeps what it measured, and prints the number of the side it was asked for. A metric that the base cannot measure, because the change adds it, shows "no base" and is held by its limit alone. A measure that fails or prints no number is never a pass.
 
 A performance metric has to be steady before it is trusted: `make metrics-round BASE=HEAD` measures the head against itself, and passes every time when the runs and the tolerance fit the machine. When it does not, the measurement is changed (a warm-up, more runs, a whole flow instead of one request), not dropped.
 

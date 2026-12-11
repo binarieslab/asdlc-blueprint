@@ -40,7 +40,7 @@ Round two, once the first numbers are in:
 
 **Do.** The measure commands, each printing its number as the last line. `tool/asdlc_metrics.json` with the agreed metrics, each marked `performance` or `budget`. The `metrics` target, added to the stage 1 command, and `metrics-round`, which measures every metric on the head beside the base. The verifier's round runs it and puts the table into the verdict. `AGENTS.md` says in one line that the numbers exist and where; the feature issue form asks which of them a change may move.
 
-A measure command builds or starts what it needs and cleans up after itself. It runs once in the head's tree and, when a base is given, once in a checkout of the base, with `ASDLC_METRICS_SIDE` set to `head` or `base`. For the base it is the head's command that runs, so a metric that is new in a change has no base and is held by its fixed limit alone.
+A measure command builds or starts what it needs and cleans up after itself. It runs once in the head's tree and, when a base is given, once in a checkout of the base, with `ASDLC_METRICS_SIDE` set to `head` or `base`, and `ASDLC_METRICS_HEAD` and `ASDLC_METRICS_BASE` naming both trees. A performance measure that has to run both sides at the same time, turn by turn, starts both on its first call, keeps what it measured, and prints the number of the side it was asked for. For the base it is the head's command that runs, so a metric that is new in a change has no base and is held by its fixed limit alone.
 
 **Exit check.**
 - `make metrics` prints the table on a clean checkout and passes.

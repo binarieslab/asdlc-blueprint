@@ -168,6 +168,13 @@ class MeasureTests(Case):
         self.assertEqual(code, 0)
         self.assertIn("| 10 calls | 11 calls |", output)
 
+    def test_the_measure_is_told_where_both_trees_are(self):
+        seen = 'test "$ASDLC_METRICS_HEAD" = "$(cd ../head && pwd -P)" && test "$ASDLC_METRICS_BASE" = "$(cd ../base && pwd -P)" && echo 1'
+        code, output, _ = self.against_base([metric(measure=seen, limit=1)])
+        self.assertEqual(code, 0, output)
+        code, output, _ = self.run_tool([metric(measure='test -z "$ASDLC_METRICS_BASE" && echo 1', limit=1)])
+        self.assertEqual(code, 0, output)
+
 
 class BaseTests(Case):
     def test_a_head_within_the_tolerance_passes(self):

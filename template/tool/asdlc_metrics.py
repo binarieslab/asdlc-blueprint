@@ -24,6 +24,8 @@ OVER_LIMIT = "over its limit"
 WORSE_THAN_BASE = "worse than base"
 NOT_MEASURED = "couldn't measure"
 SIDE_VARIABLE = "ASDLC_METRICS_SIDE"
+HEAD_VARIABLE = "ASDLC_METRICS_HEAD"
+BASE_VARIABLE = "ASDLC_METRICS_BASE"
 
 
 @dataclass(frozen=True)
@@ -149,7 +151,7 @@ def read_metrics(path: Path) -> tuple[list[Metric], list[str]]:
     return metrics, problems
 
 
-def measure_once(metric: Metric, directory: Path, side: str) -> tuple[float | None, str]:
+def measure_once(metric: Metric, directory: Path, side: str, trees: dict[str, str]) -> tuple[float | None, str]:
     process = subprocess.Popen(
         metric.measure,
         shell=True,
@@ -159,7 +161,7 @@ def measure_once(metric: Metric, directory: Path, side: str) -> tuple[float | No
         text=True,
         errors="replace",
         start_new_session=True,
-        env={**os.environ, SIDE_VARIABLE: side},
+        env={**os.environ, **trees, SIDE_VARIABLE: side},
     )
     try:
         output, _ = process.communicate(timeout=metric.timeout)
@@ -185,14 +187,15 @@ def measure(metric: Metric, head: Path, base: Path | None) -> tuple[float | None
     head_values: list[float] = []
     base_values: list[float] = []
     base_failed = False
+    trees = {HEAD_VARIABLE: str(head.resolve()), BASE_VARIABLE: "" if base is None else str(base.resolve())}
     for _ in range(metric.runs):
         if base is not None and not base_failed:
-            value, _problem = measure_once(metric, base, "base")
+            value, _problem = measure_once(metric, base, "base", trees)
             if value is None:
                 base_failed = True
             else:
                 base_values.append(value)
-        value, problem = measure_once(metric, head, "head")
+        value, problem = measure_once(metric, head, "head", trees)
         if value is None:
             return None, None, problem
         head_values.append(value)
